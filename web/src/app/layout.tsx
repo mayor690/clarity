@@ -18,6 +18,8 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
   title: { default: "Clarity — Prediction markets, made clear", template: "%s · Clarity" },
   description: "Simple, transparent binary prediction markets on Gno.land. Every rule is readable on-chain.",
+  openGraph: { siteName: "Clarity", type: "website", title: "Clarity: Call it. Own the outcome.", description: "Prediction markets on Gno.land. Winners split the pool, no fees, and a refund guarantee." },
+  twitter: { card: "summary_large_image", title: "Clarity: Call it. Own the outcome.", description: "Prediction markets on Gno.land. Winners split the pool, no fees, and a refund guarantee." },
 };
 
 export const viewport: Viewport = {
