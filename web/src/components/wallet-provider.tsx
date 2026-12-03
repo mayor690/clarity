@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { GAS_FEE, GAS_WANTED, REALM_PATH } from "@/lib/config";
+import { CHAIN_ID, CHAIN_NAME, GAS_FEE, GAS_WANTED, REALM_PATH, WALLET_RPC_URL } from "@/lib/config";
 
 interface AdenaResponse<T = unknown> {
   code?: number;
@@ -12,6 +12,9 @@ interface AdenaResponse<T = unknown> {
 interface AdenaApi {
   AddEstablish(name: string): Promise<AdenaResponse>;
   GetAccount(): Promise<AdenaResponse<{ address: string }>>;
+  GetNetwork(): Promise<AdenaResponse<{ chainId: string }>>;
+  SwitchNetwork(chainId: string): Promise<AdenaResponse>;
+  AddNetwork(network: { chainId: string; chainName: string; rpcUrl: string }): Promise<AdenaResponse>;
   DoContract(req: { messages: unknown[]; gasFee: number; gasWanted: number; memo?: string }): Promise<AdenaResponse<{ hash?: string }>>;
 }
 declare global {
@@ -23,6 +26,10 @@ type WalletStatus = "checking" | "unavailable" | "disconnected" | "connecting" |
 interface WalletApi {
   status: WalletStatus;
   address: string | null;
+  /** True when the wallet is on a different chain than the realm. Cleared after a successful switch. */
+  wrongNetwork: boolean;
+  /** Asks the wallet to switch to the realm's chain, adding it first if needed. */
+  switchNetwork: () => Promise<void>;
   connect: () => Promise<void>;
   disconnect: () => void;
   /** Calls a realm function. `sendUgnot` attaches coins. Throws Error with a readable message. */
@@ -45,11 +52,43 @@ function failed(res: AdenaResponse): boolean {
 export function WalletProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<WalletStatus>("checking");
   const [address, setAddress] = useState<string | null>(null);
+  const [wrongNetwork, setWrongNetwork] = useState(false);
 
   const readAccount = useCallback(async (): Promise<string | null> => {
     const res = await window.adena?.GetAccount();
     return res && !failed(res) && res.data?.address ? res.data.address : null;
   }, []);
+
+  const isOnRealmChain = useCallback(async (): Promise<boolean> => {
+    try {
+      const res = await window.adena?.GetNetwork();
+      if (!res || failed(res) || !res.data?.chainId) return true; // can't tell: don't block
+      return res.data.chainId === CHAIN_ID;
+    } catch { return true; }
+  }, []);
+
+  const switchNetwork = useCallback(async () => {
+    const adena = window.adena;
+    if (!adena) throw new Error("Adena wallet not found. Install the extension and reload.");
+    const first = await adena.SwitchNetwork(CHAIN_ID).catch(() => null);
+    if (!first || failed(first)) {
+      // Not in the wallet yet (or the switch was refused): offer to add it, then switch.
+      await adena.AddNetwork({ chainId: CHAIN_ID, chainName: CHAIN_NAME, rpcUrl: WALLET_RPC_URL }).catch(() => undefined);
+      await adena.SwitchNetwork(CHAIN_ID).catch(() => undefined);
+    }
+    const ok = await isOnRealmChain();
+    setWrongNetwork(!ok);
+    if (!ok) throw new Error(`Switch Adena to ${CHAIN_NAME} (${CHAIN_ID}) to continue.`);
+  }, [isOnRealmChain]);
+
+  // Re-check the chain whenever the tab regains focus (users switch networks inside the extension).
+  useEffect(() => {
+    if (status !== "connected") return;
+    const check = () => { void isOnRealmChain().then((ok) => setWrongNetwork(!ok)); };
+    check();
+    window.addEventListener("focus", check);
+    return () => window.removeEventListener("focus", check);
+  }, [status, isOnRealmChain]);
 
   // Detect the extension (it may inject after first paint) and restore a prior session.
   useEffect(() => {
@@ -88,11 +127,13 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const disconnect = useCallback(() => {
     localStorage.removeItem(STORAGE_KEY);
     setAddress(null);
+    setWrongNetwork(false);
     setStatus("disconnected");
   }, []);
 
   const call = useCallback<WalletApi["call"]>(async (fn, args, sendUgnot) => {
     if (!window.adena || !address) throw new Error("Connect your wallet first.");
+    if (!(await isOnRealmChain())) await switchNetwork();
     const res = await window.adena.DoContract({
       messages: [{
         type: "/vm.m_call",
@@ -109,9 +150,9 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     });
     if (failed(res)) throw new Error(friendlyError(res.message));
     return { hash: res.data?.hash };
-  }, [address]);
+  }, [address, isOnRealmChain, switchNetwork]);
 
-  const value = useMemo<WalletApi>(() => ({ status, address, connect, disconnect, call }), [status, address, connect, disconnect, call]);
+  const value = useMemo<WalletApi>(() => ({ status, address, wrongNetwork, switchNetwork, connect, disconnect, call }), [status, address, wrongNetwork, switchNetwork, connect, disconnect, call]);
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }
 
@@ -126,6 +167,9 @@ export function friendlyError(message?: string): string {
   if (/not awaiting/i.test(m)) return "This market can’t be resolved right now.";
   if (/nothing to claim/i.test(m)) return "There is nothing to claim for this account.";
   if (/not settled/i.test(m)) return "This market hasn’t settled yet.";
+  if (/market not found/i.test(m)) return "That market doesn’t exist.";
+  if (/directly by a user/i.test(m)) return "Trades must be sent straight from your wallet.";
+  if (/attach ugnot only/i.test(m)) return "Only GNOT can be staked.";
   if (/out of gas/i.test(m)) return "The transaction ran out of gas. Try again with a higher gas limit.";
   return m || "The transaction failed.";
 }

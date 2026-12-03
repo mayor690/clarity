@@ -6,8 +6,10 @@ import { WalletProvider } from "@/components/wallet-provider";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { MobileNav } from "@/components/mobile-nav";
+import { siteUrl } from "@/lib/config";
 
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl()),
   title: { default: "Clarity — Prediction markets, made clear", template: "%s · Clarity" },
   description: "Simple, transparent binary prediction markets on Gno.land. Every rule is readable on-chain.",
 };

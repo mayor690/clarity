@@ -1,4 +1,4 @@
-NS ?= g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5
+NS ?= g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf
 TMP := .build-gno
 
 .PHONY: help test-odds test-realm gno-prepare web-install web-dev web-build web-typecheck smoke

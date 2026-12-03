@@ -1,14 +1,14 @@
 "use client";
 
 import { useState } from "react";
-import { LogOut, Wallet } from "lucide-react";
+import { LogOut, TriangleAlert, Wallet } from "lucide-react";
 import { useWallet } from "@/components/wallet-provider";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { shortAddr } from "@/lib/format";
 
 export function ConnectButton() {
-  const { status, address, connect, disconnect } = useWallet();
+  const { status, address, wrongNetwork, switchNetwork, connect, disconnect } = useWallet();
   const toast = useToast();
   const [open, setOpen] = useState(false);
 
@@ -21,7 +21,13 @@ export function ConnectButton() {
 
   if (status === "connected" && address) {
     return (
-      <div className="relative">
+      <div className="flex items-center gap-2">
+        {wrongNetwork && (
+          <Button variant="secondary" size="sm" onClick={() => switchNetwork().catch((e: unknown) => toast.push({ tone: "error", title: "Wrong network", description: e instanceof Error ? e.message : undefined }))}>
+            <TriangleAlert className="size-4 text-warn" aria-hidden /> Switch to Onyx
+          </Button>
+        )}
+        <div className="relative">
         <Button variant="secondary" size="sm" onClick={() => setOpen((o) => !o)} aria-expanded={open} aria-haspopup="menu">
           <span className="size-2 rounded-full bg-yes" aria-hidden />
           <span className="font-mono text-xs">{shortAddr(address)}</span>
@@ -33,6 +39,7 @@ export function ConnectButton() {
             </button>
           </div>
         )}
+        </div>
       </div>
     );
   }

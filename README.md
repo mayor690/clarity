@@ -14,7 +14,7 @@ RPC     : https://rpc.onyx.testnets.gno.land:443
 Faucet  : https://onyx.testnets.gno.land/faucet
 ```
 
-> **Status — read this first.** The code was written and syntax-checked in an environment *without* the Gno toolchain or network, so it has **not yet been compiled, tested or deployed**. The first thing to do after unzipping is `gno test` (see [Verify before you trust](#verify-before-you-trust)). Gno's stdlib surface moved recently; every chain-specific call is isolated in one file (`gno/r/clarity/env.gno`) so any drift is a few-line fix.
+> **Status: live on Onyx testnet.** The realm is deployed at [`gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity`](https://onyx.testnets.gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity) and the app is live at **<https://clarity-pred.vercel.app>**. See the [deployment record](#testnet-deployment-record). Every chain-specific call is isolated in one file (`gno/r/clarity/env.gno`), so any change in Gno's stdlib is a few-line fix.
 
 ---
 
@@ -228,26 +228,34 @@ KEY=otherkey ./scripts/demo-calls.sh buy-no 1 2
 
 ### Testnet deployment record
 
-Fill in after you deploy:
-
 | Item | Value |
 |---|---|
-| Realm path | `gno.land/r/<NS>/clarity` |
-| Pure package | `gno.land/p/<NS>/odds` |
-| gnoweb | `https://onyx.testnets.gno.land/r/<NS>/clarity` |
-| Frontend | _your Vercel/host URL_ |
+| Network | Onyx testnet, chain id `onyx-1` |
+| Realm path | `gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity` |
+| Pure package | `gno.land/p/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/odds` |
+| gnoweb | <https://onyx.testnets.gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity> |
+| Frontend | <https://clarity-pred.vercel.app> |
+| Namespace | `g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf` (the deployer's address; sources in this repo use the placeholder `YOUR_NS`, which `scripts/build-gno.sh` substitutes) |
+
+Check it yourself, read-only:
+
+```bash
+NS=g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf ./scripts/smoke.sh
+```
 
 ## Running the frontend
 
+Deployed on Vercel with **Root Directory** `web`. Set `NEXT_PUBLIC_REALM_PATH` to the realm path above.
+
 ```bash
 cd web
-cp .env.example .env.local        # set NEXT_PUBLIC_REALM_PATH=gno.land/r/<NS>/clarity
+cp .env.example .env.local        # set NEXT_PUBLIC_REALM_PATH=gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity
 pnpm install
 pnpm dev                          # http://localhost:3000
 pnpm typecheck && pnpm build      # before shipping
 ```
 
-Requirements: Node 20+, pnpm, and the [Adena](https://www.adena.app/) browser wallet set to Onyx for transactions. Browsing works without a wallet.
+Requirements: Node 20+, pnpm, and the [Adena](https://www.adena.app/) browser wallet. The app asks Adena to add or switch to Onyx when needed. Browsing works without a wallet.
 
 **Environment**
 
@@ -258,6 +266,8 @@ Requirements: Node 20+, pnpm, and the [Adena](https://www.adena.app/) browser wa
 | `NEXT_PUBLIC_CHAIN_ID` | public | Display only (`onyx-1`) |
 | `NEXT_PUBLIC_GNOWEB_URL` / `NEXT_PUBLIC_FAUCET_URL` | public | Links |
 | `NEXT_PUBLIC_GAS_FEE` / `NEXT_PUBLIC_GAS_WANTED` | public | Wallet tx limits (ugnot) |
+| `NEXT_PUBLIC_SITE_URL` | public, optional | Public origin for share cards (defaults to the Vercel production URL) |
+| `NEXT_PUBLIC_WALLET_RPC_URL` / `NEXT_PUBLIC_CHAIN_NAME` | public, optional | Used to add Onyx to Adena when the wallet is on another network |
 
 No secrets are used anywhere; nothing sensitive may ever go in a `NEXT_PUBLIC_` variable.
 
@@ -316,15 +326,12 @@ What was **confirmed against current documentation** while building this (Dec 20
 - Test helpers: `testing.SetRealm(testing.NewUserRealm(addr))`, `SetOriginCaller`, `SetOriginSend`, `IssueCoins`, and `uassert.AbortsContains`.
 - Adena: `window.adena.AddEstablish / GetAccount / DoContract` with `/vm.m_call` messages.
 
-What has **not** been run, so check first:
+Confirmed since deployment: the realm compiles and is live on Onyx, and the frontend reads it through `vm/qeval` (the live site shows the realm's real stats and empty state). Still worth running yourself:
 
-1. `gno test` for both packages (compilation of everything under `gno/`).
-2. `chain.Emit`, `math/bits` availability, and `address.IsValid()` in your toolchain version.
-3. Adena's current response shape and `gasFee` units (`web/src/components/wallet-provider.tsx` is tolerant, but confirm on a real wallet).
-4. `pnpm install && pnpm typecheck && pnpm build` (files parse cleanly; full type-checking needs the dependencies installed).
-5. The `vm/qeval` response format parsing in `web/src/lib/gno.ts` against a live node.
+1. `make test-odds` and `make test-realm` (unit tests for both packages).
+2. Adena's current response shape and `gasFee` units on a real wallet (`web/src/components/wallet-provider.tsx` is tolerant, but confirm with a real stake).
 
-Suggested first 30 minutes: `make test-odds` → `make test-realm` → `gnodev` → point the frontend at it → full happy path → deploy to Onyx.
+Suggested check: `make test-odds` → `make test-realm` → one full happy path on Onyx (create, stake from two accounts, resolve, claim).
 
 ## Known limitations & roadmap
 

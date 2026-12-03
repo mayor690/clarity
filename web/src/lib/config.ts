@@ -15,3 +15,14 @@ export function gnowebUrl(subpath = ""): string {
 export function gnowebSourceUrl(): string {
   return `${gnowebUrl()}$source`;
 }
+
+/** Public RPC handed to the wallet when it needs to add the network (the wallet, not the app, talks to the node). */
+export const WALLET_RPC_URL = process.env.NEXT_PUBLIC_WALLET_RPC_URL ?? "https://rpc.onyx.testnets.gno.land:443";
+export const CHAIN_NAME = process.env.NEXT_PUBLIC_CHAIN_NAME ?? "Gno.land Onyx Testnet";
+
+/** Absolute origin of this deployment, for social-card metadata. */
+export function siteUrl(): string {
+  const explicit = process.env.NEXT_PUBLIC_SITE_URL ?? process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  if (!explicit) return "http://localhost:3000";
+  return explicit.startsWith("http") ? explicit : `https://${explicit}`;
+}

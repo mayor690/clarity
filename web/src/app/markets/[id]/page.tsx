@@ -10,6 +10,7 @@ import { OddsBar } from "@/components/odds-bar";
 import { RulesCard } from "@/components/rules-card";
 import { ActivityFeed } from "@/components/activity-feed";
 import { MarketPanel } from "@/components/market-panel";
+import { ShareButton } from "@/components/share-button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/states";
@@ -23,7 +24,10 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   if (!id) return { title: "Market" };
   try {
     const m = await getMarket(id);
-    return { title: m?.title ?? "Market not found" };
+    if (!m) return { title: "Market not found" };
+    const pool = formatGnot(BigInt(m.yesPool) + BigInt(m.noPool));
+    const description = `Yes ${Math.round(m.yesBps / 100)}% · ${pool} GNOT staked. Pool-share prediction market on Gno.land.`;
+    return { title: m.title, description, openGraph: { title: m.title, description, type: "website" }, twitter: { card: "summary_large_image", title: m.title, description } };
   } catch {
     return { title: "Market" };
   }
@@ -58,6 +62,8 @@ export default async function MarketPage({ params }: { params: Promise<Params> }
             <h1 className="mt-4 text-2xl font-semibold leading-tight tracking-tight sm:text-3xl">{market.title}</h1>
             {market.description && <p className="mt-3 whitespace-pre-line text-subtle">{market.description}</p>}
             {market.note && <p className="mt-4 rounded-xl border border-line bg-elevated px-4 py-3 text-sm text-subtle"><strong className="text-ink">Creator note:</strong> {market.note}</p>}
+
+            <div className="mt-5"><ShareButton title={market.title} /></div>
 
             <div className="mt-8"><OddsBar yesBps={market.yesBps} size="lg" /></div>
 
