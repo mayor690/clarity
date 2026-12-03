@@ -2,11 +2,13 @@ import { Suspense } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight, Coins, Scale, ShieldCheck, Target } from "lucide-react";
-import { getStats, listMarkets } from "@/lib/gno";
+import { getStats } from "@/lib/gno";
+import { getMarkets } from "@/lib/activity";
 import { formatGnot } from "@/lib/format";
 import { Button } from "@/components/ui/button";
 import { HeroArt } from "@/components/hero-art";
 import { BrandLoader } from "@/components/brand-loader";
+import { ActivityTicker } from "@/components/activity-ticker";
 import { FilterBar, type Filters } from "@/components/filter-bar";
 import { MarketCard, MarketCardSkeleton } from "@/components/market-card";
 import { EmptyState, ErrorState } from "@/components/states";
@@ -39,6 +41,8 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
         </div>
         <div className="relative mx-auto hidden w-full max-w-md lg:block"><HeroArt className="float w-full" /></div>
       </section>
+
+      <Suspense fallback={<div className="skeleton h-11 rounded-full" aria-hidden />}><ActivityTicker /></Suspense>
 
       <section aria-label="How a market works" className="grid gap-3 sm:grid-cols-3">
         {STEPS.map(({ Icon, title, body }, i) => (
@@ -106,7 +110,7 @@ async function StatTiles() {
 async function Results({ filters }: { filters: Filters }) {
   let markets;
   try {
-    markets = (await listMarkets(0, 100)).markets;
+    markets = await getMarkets();
   } catch (e) {
     return <ErrorState title="Can’t reach the network" body={e instanceof Error ? e.message : "Please try again in a moment."} retryHref="/" />;
   }

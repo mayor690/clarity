@@ -8,6 +8,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { MobileNav } from "@/components/mobile-nav";
 import { AmbientBg } from "@/components/ambient-bg";
+import { Tour } from "@/components/tour";
 import { siteUrl } from "@/lib/config";
 
 const body = DM_Sans({ subsets: ["latin"], variable: "--font-body", display: "swap" });
@@ -19,11 +20,19 @@ export const metadata: Metadata = {
   description: "Simple, transparent binary prediction markets on Gno.land. Every rule is readable on-chain.",
 };
 
-export const viewport: Viewport = { themeColor: "#0a0c10", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = {
+  themeColor: [{ media: "(prefers-color-scheme: light)", color: "#f6f7fa" }, { media: "(prefers-color-scheme: dark)", color: "#0a0c10" }],
+  width: "device-width",
+  initialScale: 1,
+};
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${body.variable} ${display.variable}`}>
+    <html lang="en" className={`${body.variable} ${display.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Apply a saved theme before first paint to avoid a flash. */}
+        <script dangerouslySetInnerHTML={{ __html: `try{var t=localStorage.getItem("clarity:theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}` }} />
+      </head>
       <body>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2 focus:text-accent-ink">
           Skip to content
@@ -35,6 +44,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <main id="main" className="mx-auto max-w-6xl px-4 pb-8 pt-8 sm:px-6 md:pt-12">{children}</main>
             <SiteFooter />
             <MobileNav />
+            <Tour />
           </ToastProvider>
         </WalletProvider>
       </body>

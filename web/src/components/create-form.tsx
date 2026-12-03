@@ -103,7 +103,7 @@ export function CreateForm() {
           <div className="flex flex-wrap gap-2" aria-label="Duration presets">
             {PRESETS.map((p) => (
               <button key={p.label} type="button" onClick={() => setEnd(toLocalInput(Math.floor(Date.now() / 1000) + p.sec))}
-                className="rounded-full border border-line px-3 py-1.5 text-xs text-subtle transition hover:border-line-strong hover:text-ink active:scale-95">{p.label}</button>
+                className="min-h-11 rounded-full border border-line px-3.5 py-1.5 text-xs text-subtle sm:min-h-0 transition hover:border-line-strong hover:text-ink active:scale-95">{p.label}</button>
             ))}
           </div>
         </Card>

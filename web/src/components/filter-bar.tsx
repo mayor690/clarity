@@ -65,7 +65,7 @@ export function FilterBar({ filters, tags }: { filters: Filters; tags: string[] 
 function Chip({ active, href, children }: { active: boolean; href: string; children: ReactNode }) {
   return (
     <Link href={href} scroll={false} aria-pressed={active}
-      className={cn("rounded-full border px-3.5 py-1.5 text-sm capitalize transition", active ? "border-accent bg-accent/10 text-accent" : "border-line text-subtle hover:border-line-strong hover:text-ink")}>
+      className={cn("inline-flex min-h-11 items-center rounded-full border px-3.5 py-1.5 text-sm capitalize transition sm:min-h-0", active ? "border-accent bg-accent/10 text-accent" : "border-line text-subtle hover:border-line-strong hover:text-ink")}>
       {children}
     </Link>
   );

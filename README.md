@@ -276,7 +276,7 @@ No secrets are used anywhere; nothing sensitive may ever go in a `NEXT_PUBLIC_` 
 
 ```
 web/src/
-├── app/                 / (list)  /markets/[id]  /create  /portfolio  /how-it-works
+├── app/                 / (list)  /markets/[id]  /create  /leaderboard  /portfolio  /how-it-works
 │   └── api/             position + portfolio read proxies (server-side RPC)
 ├── components/          market-panel (trade/resolve/claim), create-form, portfolio-view, …
 │   └── ui/              shadcn-style primitives (button, card, input, badge, skeleton)
@@ -312,6 +312,7 @@ Frontend: `pnpm typecheck` and `pnpm build`.
 - **States everywhere**: skeleton loaders for list/detail/portfolio, empty states (no markets, no matches, no positions, wallet not connected), error states with retry, success toasts, an inline `aria-live` stake validator.
 - **Micro-interactions**: odds bar eases on change, press-scale on buttons, staggered card entrance, pulse on the *Open* badge, live countdown that flips the panel from *trade* to *resolve* the moment time runs out. All respect `prefers-reduced-motion`.
 - **Odds history**: each market charts how the Yes probability moved, rebuilt from the real pools and trades, so every point is exact. A stake slider previews payout, return multiple and the new odds before you sign, and confirmed stakes and claims get a short celebration.
+- **Community views**: a leaderboard of top traders and hottest markets, and a live activity strip of the latest stakes and new markets, both computed from on-chain data. A light/dark toggle remembers your choice, and a short first-visit tour covers connect, stake and claim.
 - **Trust surfaces**: a plain-language *Rules* card on every market (resolver, deadlines, payout formula, void date), a footer link to the realm source on gnoweb, a *How it works* page with a worked example.
 - **Mobile-first**: bottom tab bar with safe-area insets, thumb-reachable actions, single-column flows that expand to two columns on desktop with a sticky action panel.
 - **Server Components first**: list/detail pages render on the server; only the wallet, trade panel, create form and portfolio are client components.

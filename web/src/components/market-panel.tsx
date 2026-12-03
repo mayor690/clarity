@@ -111,7 +111,7 @@ function TradePanel({ market, onDone }: { market: Market; onDone: () => void }) 
         </div>
         <div className="mt-2 flex gap-2">
           {PRESETS.map((p) => (
-            <button key={p} onClick={() => setAmount(p)} className="flex-1 rounded-lg border border-line py-1.5 text-xs font-medium text-subtle transition hover:border-line-strong hover:text-ink active:scale-95">{p}</button>
+            <button key={p} onClick={() => setAmount(p)} className="min-h-11 flex-1 rounded-lg border border-line py-1.5 text-xs font-medium text-subtle transition hover:border-line-strong hover:text-ink active:scale-95 sm:min-h-0">{p}</button>
           ))}
         </div>
         <div className="mt-3">

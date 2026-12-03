@@ -1,7 +1,7 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { Slot } from "@radix-ui/react-slot";
 import { Loader2 } from "lucide-react";
-import type { ButtonHTMLAttributes } from "react";
+import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
 const buttonVariants = cva(
@@ -15,13 +15,13 @@ const buttonVariants = cva(
         yes: "bg-yes text-accent-ink shadow-[0_8px_24px_-10px_var(--yes)] hover:brightness-110",
         no: "bg-no text-accent-ink shadow-[0_8px_24px_-10px_var(--no)] hover:brightness-110",
       },
-      size: { sm: "h-9 px-3", md: "h-11 px-5", lg: "h-12 px-6 text-base" },
+      size: { sm: "h-11 px-3.5 sm:h-9 sm:px-3", md: "h-11 px-5", lg: "h-12 px-6 text-base" },
     },
     defaultVariants: { variant: "primary", size: "md" },
   },
 );
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>, VariantProps<typeof buttonVariants> {
+export interface ButtonProps extends ComponentProps<"button">, VariantProps<typeof buttonVariants> {
   asChild?: boolean;
   loading?: boolean;
 }

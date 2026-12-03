@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ConnectButton } from "@/components/connect-button";
 import { NavLinks } from "@/components/nav-links";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { CHAIN_ID } from "@/lib/config";
 
 export function Logo() {
@@ -31,6 +32,7 @@ export function SiteHeader() {
             <span className="relative flex size-2"><span className="ping-soft absolute inline-flex size-full rounded-full bg-yes" /><span className="relative inline-flex size-2 rounded-full bg-yes" /></span>
             {CHAIN_ID === "onyx-1" ? "Onyx testnet" : CHAIN_ID}
           </span>
+          <ThemeToggle />
           <ConnectButton />
         </div>
       </div>
