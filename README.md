@@ -218,6 +218,7 @@ Browse it at `https://onyx.testnets.gno.land/r/<NS>/clarity`.
 
 ```bash
 export NS=g1youraddress KEY=mykey
+./scripts/demo-calls.sh seed                   # 5 realistic markets (add KEY2=<other key> for opposing trades)
 ./scripts/demo-calls.sh create                 # 15-minute market
 ./scripts/demo-calls.sh buy-yes 1 5            # 5 GNOT on Yes
 KEY=otherkey ./scripts/demo-calls.sh buy-no 1 2

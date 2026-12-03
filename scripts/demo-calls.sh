@@ -5,6 +5,7 @@
 #   NS=g1... KEY=mykey ./scripts/demo-calls.sh buy-no 1 2
 #   NS=g1... KEY=mykey ./scripts/demo-calls.sh resolve 1 yes
 #   NS=g1... KEY=mykey ./scripts/demo-calls.sh claim 1
+#   NS=g1... KEY=mykey [KEY2=otherkey] ./scripts/demo-calls.sh seed
 set -euo pipefail
 NS="${NS:?set NS}"; KEY="${KEY:?set KEY}"
 CHAIN_ID="${CHAIN_ID:-onyx-1}"
@@ -19,6 +20,58 @@ call() { # func send args...
     -chainid "$CHAIN_ID" -remote "$REMOTE" "$KEY"
 }
 
+market_count() {
+  gnokey query vm/qeval -remote "$REMOTE" -data "${PKG}.MarketCount()" \
+    | grep -oE '\([0-9]+ uint64\)' | grep -oE '[0-9]+' | head -1
+}
+
+# create <title> <description> <category> <note> <duration-seconds>
+create_market() {
+  call CreateMarket "" "$1" "$2" "$3" "$4" "$(( $(date +%s) + $5 ))" ""
+}
+
+# Seeds a realistic set of markets so the app never looks empty.
+# KEY backs Yes on each market; if KEY2 is set it backs No, so the odds bars move.
+# The last market ends in ~11 minutes and is NOT resolved: after 7 days it voids,
+# which gives you a real refund flow to demo before the deadline.
+seed() {
+  local start; start="$(market_count)"
+  local D=86400
+  local titles=(
+    "Will Bitcoin trade above \$100,000 on 31 December 2026?"
+    "Will a prediction market win 1st place at Gnome Tavern?"
+    "Will Gno.land launch a new public testnet before 31 January 2027?"
+    "Will Clarity reach 50 unique traders by 17 December?"
+    "Void demo: will this market ever be resolved?"
+  )
+  local descs=(
+    "Resolves Yes if the BTC/USD spot price on a major exchange (Coinbase) is above 100,000 at 23:59 UTC on 31 December 2026."
+    "Resolves Yes if the project awarded 1st place in the Gnome Tavern hackathon is a prediction market, per the official winners announcement."
+    "Resolves Yes if the Gno.land team publicly announces a new public testnet (a new chain id) between now and 31 January 2027."
+    "Resolves Yes if at least 50 distinct addresses have staked in any Clarity market by 17 December 2026, counted from on-chain Buy events."
+    "This market is left unresolved on purpose. Seven days after trading ends it becomes void and every stake can be refunded in full."
+  )
+  local cats=(crypto gno gno clarity demo)
+  local notes=(
+    "Price source: Coinbase BTC-USD."
+    "Resolved by the creator after winners are announced."
+    "Resolved by the creator using official Gno.land channels."
+    "Counted from on-chain events."
+    "Refund guarantee demo."
+  )
+  local durs=($((30*D)) $((18*D)) $((45*D)) $((14*D)) 660)
+  local i id
+  for i in "${!titles[@]}"; do
+    create_market "${titles[$i]}" "${descs[$i]}" "${cats[$i]}" "${notes[$i]}" "${durs[$i]}"
+  done
+  for i in "${!titles[@]}"; do
+    id=$(( start + i + 1 ))
+    call BuyYes "$(( (i % 3 + 2) * 1000000 ))ugnot" "$id"
+    if [ -n "${KEY2:-}" ]; then KEY="$KEY2" call BuyNo "$(( (i % 2 + 1) * 1000000 ))ugnot" "$id"; fi
+  done
+  echo "Seeded markets $((start + 1))..$((start + ${#titles[@]}))"
+}
+
 case "${1:-}" in
   create)
     END=$(( $(date +%s) + ${DURATION:-900} ))   # default: ends in 15 minutes
@@ -27,5 +80,6 @@ case "${1:-}" in
   buy-no)  call BuyNo  "$(( ${3:?gnot} * 1000000 ))ugnot" "${2:?id}" ;;
   resolve) call Resolve "" "${2:?id}" "$([ "${3:?yes|no}" = yes ] && echo true || echo false)" ;;
   claim)   call Claim "" "${2:?id}" ;;
-  *) echo "usage: create | buy-yes <id> <gnot> | buy-no <id> <gnot> | resolve <id> yes|no | claim <id>"; exit 1 ;;
+  seed)    seed ;;
+  *) echo "usage: create | seed | buy-yes <id> <gnot> | buy-no <id> <gnot> | resolve <id> yes|no | claim <id>"; exit 1 ;;
 esac

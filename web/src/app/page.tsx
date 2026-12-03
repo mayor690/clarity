@@ -9,11 +9,11 @@ import { FilterBar, type Filters } from "@/components/filter-bar";
 import { MarketCard, MarketCardSkeleton } from "@/components/market-card";
 import { EmptyState, ErrorState } from "@/components/states";
 
-type SP = { q?: string; state?: string; tag?: string };
+type SP = { q?: string; state?: string; tag?: string; sort?: string };
 
 export default async function HomePage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
-  const filters: Filters = { q: (sp.q ?? "").slice(0, 80), state: sp.state ?? "", tag: sp.tag ?? "" };
+  const filters: Filters = { q: (sp.q ?? "").slice(0, 80), state: sp.state ?? "", tag: sp.tag ?? "", sort: ["volume", "ending"].includes(sp.sort ?? "") ? (sp.sort as string) : "" };
   const key = JSON.stringify(filters);
 
   return (
@@ -75,6 +75,14 @@ async function Results({ filters }: { filters: Filters }) {
     if (filters.tag && m.category !== filters.tag) return false;
     return !q || m.title.toLowerCase().includes(q) || m.description.toLowerCase().includes(q);
   });
+
+  const volume = (m: (typeof markets)[number]) => BigInt(m.yesPool) + BigInt(m.noPool);
+  if (filters.sort === "volume") visible.sort((a, b) => (volume(b) > volume(a) ? 1 : volume(b) < volume(a) ? -1 : 0));
+  if (filters.sort === "ending") {
+    // Open markets first, soonest deadline first; settled ones sink to the bottom.
+    const rank = (m: (typeof markets)[number]) => (m.state === "open" ? 0 : m.state === "awaiting" ? 1 : 2);
+    visible.sort((a, b) => rank(a) - rank(b) || (rank(a) === 0 ? a.endTime - b.endTime : b.endTime - a.endTime));
+  }
 
   return (
     <>

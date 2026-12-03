@@ -3,7 +3,13 @@ import { Search } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-export interface Filters { q: string; state: string; tag: string }
+export interface Filters { q: string; state: string; tag: string; sort: string }
+
+const SORTS = [
+  { value: "", label: "Newest" },
+  { value: "volume", label: "Most traded" },
+  { value: "ending", label: "Ending soon" },
+] as const;
 
 const STATES = [
   { value: "", label: "All" },
@@ -18,6 +24,7 @@ function href(f: Filters, patch: Partial<Filters>): string {
   if (next.q) p.set("q", next.q);
   if (next.state) p.set("state", next.state);
   if (next.tag) p.set("tag", next.tag);
+  if (next.sort) p.set("sort", next.sort);
   const qs = p.toString();
   return qs ? `/?${qs}` : "/";
 }
@@ -34,6 +41,7 @@ export function FilterBar({ filters, tags }: { filters: Filters; tags: string[] 
         />
         {filters.state && <input type="hidden" name="state" value={filters.state} />}
         {filters.tag && <input type="hidden" name="tag" value={filters.tag} />}
+        {filters.sort && <input type="hidden" name="sort" value={filters.sort} />}
       </form>
       <div className="flex flex-wrap items-center gap-2">
         {STATES.map((s) => (
@@ -42,6 +50,12 @@ export function FilterBar({ filters, tags }: { filters: Filters; tags: string[] 
         {tags.length > 0 && <span className="mx-1 hidden h-5 w-px bg-line-strong sm:block" aria-hidden />}
         {tags.map((t) => (
           <Chip key={t} active={filters.tag === t} href={href(filters, { tag: filters.tag === t ? "" : t })}>#{t}</Chip>
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Sort markets">
+        <span className="text-xs font-medium uppercase tracking-wider text-faint">Sort</span>
+        {SORTS.map((s) => (
+          <Chip key={s.value} active={filters.sort === s.value} href={href(filters, { sort: s.value })}>{s.label}</Chip>
         ))}
       </div>
     </div>
