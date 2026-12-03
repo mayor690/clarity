@@ -64,8 +64,8 @@ export function PortfolioView() {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-4">
-        <Card className="p-5"><p className="text-xs text-faint">Total staked</p><p className="mt-1 text-2xl font-semibold tabular">{formatGnot(staked)} <span className="text-base text-subtle">GNOT</span></p></Card>
-        <Card className="p-5"><p className="text-xs text-faint">Claimable now</p><p className="mt-1 text-2xl font-semibold tabular text-accent">{formatGnot(claimable)} <span className="text-base text-subtle">GNOT</span></p></Card>
+        <Card className="p-5"><p className="text-xs text-faint">Total staked</p><p className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tabular">{formatGnot(staked)} <span className="text-base text-subtle">GNOT</span></p></Card>
+        <Card className="p-5"><p className="text-xs text-faint">Claimable now</p><p className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tabular text-accent">{formatGnot(claimable)} <span className="text-base text-subtle">GNOT</span></p></Card>
       </div>
       <ul className="space-y-3">
         {items.map(({ market, position }) => {

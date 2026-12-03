@@ -75,16 +75,17 @@ function TradePanel({ market, onDone }: { market: Market; onDone: () => void }) 
     setBusy(true);
     try {
       await wallet.call(side === "yes" ? "BuyYes" : "BuyNo", [String(market.id)], stake);
-      toast.push({ tone: "success", title: `Staked ${formatGnot(stake)} GNOT on ${side.toUpperCase()}`, description: "It may take a few seconds to appear." });
+      toast.push({ tone: "success", title: `You’re in: ${formatGnot(stake)} GNOT on ${side.toUpperCase()}`, description: "The odds update as soon as the block lands." });
       setTimeout(onDone, 1500);
     } catch (e) {
-      toast.push({ tone: "error", title: "Trade failed", description: e instanceof Error ? e.message : friendlyError() });
+      toast.push({ tone: "error", title: "That stake didn’t go through", description: e instanceof Error ? e.message : friendlyError() });
     } finally { setBusy(false); }
   }
 
   return (
     <Card className="rise p-5">
-      <h2 className="text-base font-semibold">Place a stake</h2>
+      <h2 className="text-lg font-semibold">Back your call</h2>
+      <p className="mt-1 text-sm text-subtle">Pick a side and stake GNOT. Winners split the whole pool.</p>
 
       <div role="radiogroup" aria-label="Choose a side" className="mt-4 grid grid-cols-2 gap-2">
         {(["yes", "no"] as const).map((s) => (
@@ -114,15 +115,15 @@ function TradePanel({ market, onDone }: { market: Market; onDone: () => void }) 
 
       <dl className="mt-3 space-y-2 rounded-xl bg-elevated p-4 text-sm tabular">
         <Row label="If " side={side} suffix=" wins you receive" value={valid ? `≈ ${formatGnot(payout)} GNOT` : "—"} strong />
-        <Row label="Potential profit" value={valid ? `+${formatGnot(profit < 0n ? 0n : profit)} GNOT` : "—"} />
-        <Row label="Yes odds after your stake" value={formatPct(newYes)} />
+        <Row label="Profit if you’re right" value={valid ? `+${formatGnot(profit < 0n ? 0n : profit)} GNOT` : "—"} />
+        <Row label="Yes odds after you stake" value={formatPct(newYes)} />
       </dl>
-      <p className="mt-2 text-xs text-faint">Estimate at current pools. Payouts change as others stake — final payout is set at resolution.</p>
+      <p className="mt-2 text-xs text-faint">This is an estimate at today’s pools. Payouts shift as others stake, and the final amount is set at resolution.</p>
 
       <div className="mt-5">
         {wallet.status === "connected" ? (
           <Button size="lg" variant={side} className="w-full" disabled={!valid} loading={busy} onClick={submit}>
-            {busy ? "Confirm in your wallet…" : `Stake on ${side.toUpperCase()}`}
+            {busy ? "Confirm in your wallet…" : valid ? `Back ${side.toUpperCase()} with ${formatGnot(stake ?? 0n)} GNOT` : `Back ${side.toUpperCase()}`}
           </Button>
         ) : (
           <ConnectPrompt />
@@ -170,13 +171,13 @@ function AwaitingPanel({ market, onDone }: { market: Market; onDone: () => void 
       toast.push({ tone: "success", title: `Resolved: ${yes ? "YES" : "NO"}`, description: "Winners can now claim." });
       setTimeout(onDone, 1500);
     } catch (e) {
-      toast.push({ tone: "error", title: "Couldn’t resolve", description: e instanceof Error ? e.message : undefined });
+      toast.push({ tone: "error", title: "Couldn’t record the outcome", description: e instanceof Error ? e.message : undefined });
     } finally { setBusy(null); }
   }
 
   return (
     <Card className="rise p-5">
-      <div className="flex items-center gap-2 text-warn"><Hourglass className="size-5" aria-hidden /><h2 className="text-base font-semibold text-ink">Trading has closed</h2></div>
+      <div className="flex items-center gap-2 text-warn"><Hourglass className="size-5" aria-hidden /><h2 className="text-lg font-semibold text-ink">Trading has closed</h2></div>
       {isResolver ? (
         <>
           <p className="mt-3 text-sm text-subtle">You are the resolver. Record the real-world outcome. This is final and public.</p>
@@ -186,7 +187,7 @@ function AwaitingPanel({ market, onDone }: { market: Market; onDone: () => void 
           </div>
         </>
       ) : (
-        <p className="mt-3 text-sm text-subtle"><Gavel className="mr-1.5 inline size-4" aria-hidden />Waiting for the resolver to record the outcome.</p>
+        <p className="mt-3 text-sm text-subtle"><Gavel className="mr-1.5 inline size-4" aria-hidden />The resolver hasn’t recorded the outcome yet. Check back soon.</p>
       )}
       {voidIn !== null && (
         <p className="mt-4 flex items-start gap-2 rounded-xl bg-elevated p-3 text-xs text-subtle">
@@ -216,7 +217,7 @@ function SettledPanel({ market, state, position, loading, onDone }: { market: Ma
     try {
       await wallet.call("Claim", [String(market.id)]);
       setClaimed(true);
-      toast.push({ tone: "success", title: isRefund ? "Refund sent" : "Winnings sent", description: `${formatGnot(claimable)} GNOT is on its way to your wallet.` });
+      toast.push({ tone: "success", title: isRefund ? "Refund on its way" : "Winnings on their way", description: `${formatGnot(claimable)} GNOT is on its way to your wallet.` });
       setTimeout(onDone, 1500);
     } catch (e) {
       toast.push({ tone: "error", title: "Claim failed", description: e instanceof Error ? e.message : undefined });
@@ -227,7 +228,7 @@ function SettledPanel({ market, state, position, loading, onDone }: { market: Ma
     <Card className="rise p-5">
       <div className="flex items-center gap-2">
         {isRefund ? <RotateCcw className="size-5 text-subtle" aria-hidden /> : <Trophy className="size-5 text-accent" aria-hidden />}
-        <h2 className="text-base font-semibold">{isRefund ? "Market voided" : `Resolved: ${market.outcome.toUpperCase()}`}</h2>
+        <h2 className="text-lg font-semibold">{isRefund ? "Market voided: refunds are open" : `Resolved: ${market.outcome.toUpperCase()}`}</h2>
       </div>
       <p className="mt-2 text-sm text-subtle">
         {isRefund ? "The resolver never recorded an outcome, so every stake is refundable in full." : "Winners split the whole pool in proportion to their stake."}
@@ -237,11 +238,11 @@ function SettledPanel({ market, state, position, loading, onDone }: { market: Ma
         {wallet.status !== "connected" ? <ConnectPrompt />
           : loading || position === null ? <Skeleton className="h-12 w-full" />
           : claimed || position.claimed ? (
-            <p className="pop flex items-center justify-center gap-2 rounded-xl bg-yes/10 py-3 text-sm font-medium text-yes"><CheckCircle2 className="size-4" aria-hidden /> Already claimed</p>
+            <p className="pop flex items-center justify-center gap-2 rounded-xl border border-yes/30 bg-gradient-to-br from-yes/15 to-accent/10 py-4 text-sm font-medium text-yes"><CheckCircle2 className="size-5" aria-hidden /> {isRefund ? "Refund received" : "Winnings claimed"}</p>
           ) : claimable > 0n ? (
             <Button size="lg" className="w-full" loading={busy} onClick={claim}>{isRefund ? "Refund" : "Claim"} {formatGnot(claimable)} GNOT</Button>
           ) : staked > 0n && !won ? (
-            <p className="rounded-xl bg-elevated py-3 text-center text-sm text-subtle">Your side didn’t win this time.</p>
+            <p className="rounded-xl bg-elevated py-3 text-center text-sm text-subtle">Your side didn’t win this time. Better luck on the next market.</p>
           ) : (
             <p className="rounded-xl bg-elevated py-3 text-center text-sm text-subtle">You had no position in this market.</p>
           )}
@@ -255,11 +256,11 @@ function SettledPanel({ market, state, position, loading, onDone }: { market: Ma
 function PositionCard({ loading, position }: { loading: boolean; position: Position | null }) {
   return (
     <Card className="p-5">
-      <h2 className="text-sm font-semibold">Your position</h2>
+      <h2 className="text-base font-semibold">Your position</h2>
       {loading && !position ? (
         <div className="mt-4 grid grid-cols-2 gap-3"><Skeleton className="h-12" /><Skeleton className="h-12" /></div>
       ) : !position || (position.yes === "0" && position.no === "0") ? (
-        <p className="mt-3 text-sm text-subtle">You haven’t staked in this market yet.</p>
+        <p className="mt-3 text-sm text-subtle">You haven’t staked here yet. Your Yes and No stakes will show up here.</p>
       ) : (
         <dl className="mt-4 grid grid-cols-2 gap-3 text-sm tabular">
           <div className="rounded-xl bg-yes/10 p-3"><dt className="text-xs text-yes">Yes</dt><dd className="mt-0.5 font-semibold">{formatGnot(position.yes)} GNOT</dd></div>

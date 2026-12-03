@@ -1,10 +1,12 @@
 import { Suspense } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { ArrowRight, ShieldCheck } from "lucide-react";
+import { ArrowRight, Coins, Scale, ShieldCheck, Target } from "lucide-react";
 import { getStats, listMarkets } from "@/lib/gno";
 import { formatGnot } from "@/lib/format";
 import { Button } from "@/components/ui/button";
+import { HeroArt } from "@/components/hero-art";
+import { BrandLoader } from "@/components/brand-loader";
 import { FilterBar, type Filters } from "@/components/filter-bar";
 import { MarketCard, MarketCardSkeleton } from "@/components/market-card";
 import { EmptyState, ErrorState } from "@/components/states";
@@ -18,24 +20,42 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
 
   return (
     <div className="space-y-12">
-      <section className="rise max-w-2xl">
-        <p className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1 text-xs font-medium text-subtle">
-          <ShieldCheck className="size-3.5 text-yes" aria-hidden /> Every rule is readable on-chain
-        </p>
-        <h1 className="mt-5 text-4xl font-semibold leading-[1.1] tracking-tight sm:text-5xl">
-          Prediction markets,<br /><span className="text-accent">made clear.</span>
-        </h1>
-        <p className="mt-4 text-lg text-subtle">Back your view on Yes or No. Simple pool-share pricing, no hidden fees, and a refund guarantee if a market is never resolved.</p>
-        <div className="mt-7 flex flex-wrap items-center gap-3">
-          <Button asChild size="lg"><Link href="/create">Create a market <ArrowRight className="size-4" aria-hidden /></Link></Button>
-          <Button asChild size="lg" variant="ghost"><Link href="/how-it-works">How it works</Link></Button>
+      <section className="rise relative grid items-center gap-10 lg:grid-cols-[1.15fr_0.85fr]">
+        <div className="max-w-2xl">
+          <p className="inline-flex items-center gap-2 rounded-full border border-line glass px-3 py-1 text-xs font-medium text-subtle">
+            <ShieldCheck className="size-3.5 text-yes" aria-hidden /> Every rule is readable on-chain
+          </p>
+          <h1 className="mt-5 text-5xl font-semibold leading-[1.02] sm:text-6xl">
+            Call it.<br /><span className="text-gradient">Own the outcome.</span>
+          </h1>
+          <p className="mt-5 max-w-xl text-lg text-subtle">
+            Back Yes or No on any question. Winners split the whole pool. No fees, no admin, and if a market is never resolved, everyone gets their stake back.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <Button asChild size="lg"><Link href="#markets">Explore markets <ArrowRight className="size-4" aria-hidden /></Link></Button>
+            <Button asChild size="lg" variant="ghost"><Link href="/create">Create a market</Link></Button>
+          </div>
+          <Suspense fallback={<StatTilesSkeleton />}><StatTiles /></Suspense>
         </div>
-        <Suspense fallback={<div className="skeleton mt-8 h-5 w-64" />}><Stats /></Suspense>
+        <div className="relative mx-auto hidden w-full max-w-md lg:block"><HeroArt className="float w-full" /></div>
       </section>
 
-      <section aria-labelledby="markets-heading" className="space-y-6">
-        <h2 id="markets-heading" className="sr-only">Markets</h2>
-        <Suspense key={key} fallback={<><FilterBar filters={filters} tags={[]} /><Grid><MarketCardSkeleton /><MarketCardSkeleton /><MarketCardSkeleton /></Grid></>}>
+      <section aria-label="How a market works" className="grid gap-3 sm:grid-cols-3">
+        {STEPS.map(({ Icon, title, body }, i) => (
+          <div key={title} className="rise hairline-top rounded-2xl border border-line bg-surface p-5" style={{ animationDelay: `${i * 70}ms` }}>
+            <div className="flex items-center gap-3">
+              <span className="grid size-9 place-items-center rounded-xl bg-accent/10 text-accent"><Icon className="size-[18px]" aria-hidden /></span>
+              <span className="text-xs font-medium uppercase tracking-widest text-faint">Step {i + 1}</span>
+            </div>
+            <h3 className="mt-4 text-base font-semibold">{title}</h3>
+            <p className="mt-1.5 text-sm text-subtle">{body}</p>
+          </div>
+        ))}
+      </section>
+
+      <section id="markets" aria-labelledby="markets-heading" className="scroll-mt-24 space-y-6">
+        <h2 id="markets-heading" className="text-2xl font-semibold">Live markets</h2>
+        <Suspense key={key} fallback={<><BrandLoader label="Loading live markets…" /><FilterBar filters={filters} tags={[]} /><Grid><MarketCardSkeleton /><MarketCardSkeleton /><MarketCardSkeleton /></Grid></>}>
           <Results filters={filters} />
         </Suspense>
       </section>
@@ -47,17 +67,40 @@ function Grid({ children }: { children: ReactNode }) {
   return <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{children}</div>;
 }
 
-async function Stats() {
+const STEPS = [
+  { Icon: Target, title: "Pick a side", body: "Stake GNOT on Yes or No. The odds are simply each side's share of the pool." },
+  { Icon: Scale, title: "One shared pool", body: "Every stake goes into one pot. No curve, no fees, nobody in the middle." },
+  { Icon: Coins, title: "Winners split it all", body: "The named resolver records the outcome. Winners claim in proportion to their stake." },
+] as const;
+
+function StatTile({ label, value, hint }: { label: string; value: string; hint?: string }) {
+  return (
+    <div className="hairline-top rounded-2xl border border-line glass px-4 py-3">
+      <dt className="text-xs text-faint">{label}</dt>
+      <dd className="mt-1 font-[family-name:var(--font-display)] text-xl font-semibold tabular">{value}{hint && <span className="ml-1 text-xs font-normal text-subtle">{hint}</span>}</dd>
+    </div>
+  );
+}
+
+function StatTilesSkeleton() {
+  return <div className="mt-10 grid max-w-xl grid-cols-3 gap-3" aria-hidden>{[0, 1, 2].map((i) => <div key={i} className="skeleton h-[68px] rounded-2xl" />)}</div>;
+}
+
+async function StatTiles() {
+  let markets = "—";
+  let volume = "—";
   try {
     const s = await getStats();
-    return (
-      <p className="mt-8 text-sm text-subtle tabular">
-        <strong className="font-semibold text-ink">{s.markets}</strong> markets · <strong className="font-semibold text-ink">{formatGnot(s.volume)} GNOT</strong> traded
-      </p>
-    );
-  } catch {
-    return null; // stats are decorative; the grid below shows the real error state
-  }
+    markets = String(s.markets);
+    volume = formatGnot(s.volume);
+  } catch { /* the grid below shows the real error state */ }
+  return (
+    <dl className="mt-10 grid max-w-xl grid-cols-3 gap-3">
+      <StatTile label="Markets" value={markets} />
+      <StatTile label="Staked" value={volume} hint="GNOT" />
+      <StatTile label="Fees" value="0%" />
+    </dl>
+  );
 }
 
 async function Results({ filters }: { filters: Filters }) {
@@ -88,9 +131,9 @@ async function Results({ filters }: { filters: Filters }) {
     <>
       <FilterBar filters={filters} tags={tags} />
       {markets.length === 0 ? (
-        <EmptyState title="No markets yet" body="Be the first to ask a question the world can bet on." action={<Button asChild><Link href="/create">Create the first market</Link></Button>} />
+        <EmptyState title="The floor is open" body="No markets yet. Ask the first question the world can back with a stake." action={<Button asChild><Link href="/create">Create the first market</Link></Button>} />
       ) : visible.length === 0 ? (
-        <EmptyState title="No matches" body="Try a different search or clear the filters." action={<Button asChild variant="secondary"><Link href="/">Clear filters</Link></Button>} />
+        <EmptyState title="Nothing matches that" body="Try a different search, or clear the filters to see every market." action={<Button asChild variant="secondary"><Link href="/">Clear filters</Link></Button>} />
       ) : (
         <Grid>{visible.map((m, i) => (<div key={m.id} className="rise" style={{ animationDelay: `${Math.min(i, 8) * 40}ms` }}><MarketCard market={m} /></div>))}</Grid>
       )}

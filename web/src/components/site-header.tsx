@@ -1,12 +1,7 @@
 import Link from "next/link";
 import { ConnectButton } from "@/components/connect-button";
-
-export const NAV = [
-  { href: "/", label: "Markets" },
-  { href: "/create", label: "Create" },
-  { href: "/portfolio", label: "Portfolio" },
-  { href: "/how-it-works", label: "How it works" },
-] as const;
+import { NavLinks } from "@/components/nav-links";
+import { CHAIN_ID } from "@/lib/config";
 
 export function Logo() {
   return (
@@ -18,7 +13,7 @@ export function Logo() {
         <circle cx="16" cy="16" r="13" fill="none" stroke="url(#lg)" strokeWidth="3" />
         <circle cx="16" cy="16" r="4.5" fill="url(#lg)" />
       </svg>
-      <span className="text-lg font-semibold tracking-tight">Clarity</span>
+      <span className="font-[family-name:var(--font-display)] text-lg font-semibold tracking-tight">Clarity</span>
     </Link>
   );
 }
@@ -29,13 +24,15 @@ export function SiteHeader() {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <div className="flex items-center gap-8">
           <Logo />
-          <nav aria-label="Primary" className="hidden items-center gap-1 md:flex">
-            {NAV.map((n) => (
-              <Link key={n.href} href={n.href} className="rounded-lg px-3 py-2 text-sm text-subtle transition hover:bg-elevated hover:text-ink">{n.label}</Link>
-            ))}
-          </nav>
+          <NavLinks />
         </div>
-        <ConnectButton />
+        <div className="flex items-center gap-3">
+          <span className="hidden items-center gap-2 rounded-full border border-line px-3 py-1.5 text-xs text-subtle sm:inline-flex" title={`Network: ${CHAIN_ID}`}>
+            <span className="relative flex size-2"><span className="ping-soft absolute inline-flex size-full rounded-full bg-yes" /><span className="relative inline-flex size-2 rounded-full bg-yes" /></span>
+            {CHAIN_ID === "onyx-1" ? "Onyx testnet" : CHAIN_ID}
+          </span>
+          <ConnectButton />
+        </div>
       </div>
     </header>
   );

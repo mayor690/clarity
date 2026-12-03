@@ -46,7 +46,7 @@ export function CreateForm() {
   const errors = useMemo(() => {
     const nowSec = Math.floor(Date.now() / 1000);
     const e: Partial<Record<"title" | "description" | "category" | "note" | "end" | "resolver", string>> = {};
-    if (!title.trim()) e.title = "Add a question people can answer with Yes or No.";
+    if (!title.trim()) e.title = "Ask a question people can answer with Yes or No.";
     else if (title.trim().length > LIMITS.title) e.title = `Keep it under ${LIMITS.title} characters.`;
     if (description.trim().length > LIMITS.description) e.description = `Keep it under ${LIMITS.description} characters.`;
     if (category.trim().length > LIMITS.category) e.category = `Keep it under ${LIMITS.category} characters.`;
@@ -75,10 +75,10 @@ export function CreateForm() {
     setBusy(true);
     try {
       await wallet.call("CreateMarket", [title.trim(), description.trim(), category.trim(), note.trim(), String(endUnix), resolver.trim()]);
-      toast.push({ tone: "success", title: "Market created", description: "Taking you to the markets list…" });
+      toast.push({ tone: "success", title: "Your market is live", description: "Taking you back to the markets…" });
       setTimeout(() => { router.push("/"); router.refresh(); }, 1800);
     } catch (e) {
-      toast.push({ tone: "error", title: "Couldn’t create market", description: e instanceof Error ? e.message : undefined });
+      toast.push({ tone: "error", title: "Couldn’t open the market", description: e instanceof Error ? e.message : undefined });
     } finally { setBusy(false); }
   }
 
@@ -119,17 +119,17 @@ export function CreateForm() {
         </Card>
 
         {wallet.status === "connected" ? (
-          <Button type="submit" size="lg" className="w-full sm:w-auto" loading={busy}>{busy ? "Confirm in your wallet…" : "Create market"}</Button>
+          <Button type="submit" size="lg" className="w-full sm:w-auto" loading={busy}>{busy ? "Confirm in your wallet…" : "Open this market"}</Button>
         ) : (
           <Button type="button" size="lg" className="w-full sm:w-auto" loading={wallet.status === "connecting"} disabled={wallet.status === "checking"}
             onClick={() => wallet.connect().catch((e: unknown) => toast.push({ tone: "error", title: "Couldn’t connect", description: e instanceof Error ? e.message : undefined }))}>
-            {wallet.status === "unavailable" ? "Install Adena to continue" : "Connect wallet to create"}
+            {wallet.status === "unavailable" ? "Install Adena to continue" : "Connect wallet to open a market"}
           </Button>
         )}
       </form>
 
       <aside className="lg:sticky lg:top-24 lg:self-start">
-        <p className="mb-3 flex items-center gap-2 text-sm font-medium text-subtle"><Eye className="size-4" aria-hidden /> Live preview</p>
+        <p className="mb-3 flex items-center gap-2 text-sm font-medium text-subtle"><Eye className="size-4" aria-hidden /> How it will look</p>
         <MarketCard market={preview} preview />
       </aside>
     </div>

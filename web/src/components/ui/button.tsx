@@ -9,11 +9,11 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "bg-accent text-accent-ink shadow-card hover:brightness-110",
+        primary: "bg-accent text-accent-ink shadow-[0_8px_24px_-10px_var(--accent)] hover:brightness-110 hover:shadow-[0_10px_30px_-8px_var(--accent)]",
         secondary: "border border-line-strong bg-elevated text-ink hover:border-accent/60",
         ghost: "text-subtle hover:bg-elevated hover:text-ink",
-        yes: "bg-yes text-accent-ink hover:brightness-110",
-        no: "bg-no text-accent-ink hover:brightness-110",
+        yes: "bg-yes text-accent-ink shadow-[0_8px_24px_-10px_var(--yes)] hover:brightness-110",
+        no: "bg-no text-accent-ink shadow-[0_8px_24px_-10px_var(--no)] hover:brightness-110",
       },
       size: { sm: "h-9 px-3", md: "h-11 px-5", lg: "h-12 px-6 text-base" },
     },

@@ -53,7 +53,8 @@
   --color-yes: var(--yes);
   --color-no: var(--no);
   --color-warn: var(--warn);
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-sans: var(--font-body), ui-sans-serif, sans-serif;
+  --font-display: var(--font-display-face), var(--font-body), ui-sans-serif, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --shadow-card: var(--shadow);
 }
@@ -62,7 +63,8 @@
 html { scroll-behavior: smooth; }
 body {
   background:
-    radial-gradient(900px 420px at 50% -120px, color-mix(in oklab, var(--accent) 14%, transparent), transparent 70%),
+    radial-gradient(900px 420px at 50% -120px, color-mix(in oklab, var(--accent) 16%, transparent), transparent 70%),
+    radial-gradient(600px 360px at 92% 8%, color-mix(in oklab, var(--yes) 7%, transparent), transparent 70%),
     var(--canvas);
   color: var(--ink);
   font-family: var(--font-sans);
@@ -73,6 +75,23 @@ body {
 ::selection { background: color-mix(in oklab, var(--accent) 35%, transparent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 .tabular { font-variant-numeric: tabular-nums; }
+h1, h2, h3 { font-family: var(--font-display); letter-spacing: -0.02em; text-wrap: balance; }
+p { text-wrap: pretty; }
+
+/* Faint dot grid behind everything: depth without noise. */
+body::before {
+  content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background-image: radial-gradient(color-mix(in oklab, var(--ink) 9%, transparent) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: radial-gradient(ellipse 70% 50% at 50% 0%, #000 20%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse 70% 50% at 50% 0%, #000 20%, transparent 75%);
+}
+
+.glass { background: color-mix(in oklab, var(--surface) 72%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.text-gradient { background: linear-gradient(100deg, var(--accent) 10%, var(--yes) 90%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.card-lift { transition: transform 0.25s cubic-bezier(.2,.8,.2,1), border-color 0.25s, box-shadow 0.25s; }
+.card-lift:hover { transform: translateY(-3px); border-color: color-mix(in oklab, var(--accent) 45%, var(--line-strong)); box-shadow: 0 0 0 1px color-mix(in oklab, var(--accent) 18%, transparent), 0 18px 50px -18px color-mix(in oklab, var(--accent) 38%, transparent); }
+.hairline-top { box-shadow: inset 0 1px 0 color-mix(in oklab, var(--ink) 7%, transparent); }
 
 /* ── Motion ────────────────────────────────────────────────────── */
 @keyframes shimmer { 100% { transform: translateX(100%); } }
@@ -86,6 +105,22 @@ body {
 .rise { animation: rise 0.35s ease-out both; }
 @keyframes pop { 0% { transform: scale(0.9); opacity: 0; } 60% { transform: scale(1.04); } 100% { transform: scale(1); opacity: 1; } }
 .pop { animation: pop 0.3s ease-out both; }
+
+@keyframes grow-x { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.grow-x { transform-origin: left center; animation: grow-x 0.9s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes dial-in { from { stroke-dashoffset: var(--c); } }
+.dial-arc { animation: dial-in 1.1s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.float { animation: float 6s ease-in-out infinite; }
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+.spin-slow { animation: spin-slow 14s linear infinite; transform-origin: center; }
+.spin-rev { animation: spin-slow 22s linear infinite reverse; transform-origin: center; }
+@keyframes ping-soft { 0% { transform: scale(0.8); opacity: 0.7; } 100% { transform: scale(2.2); opacity: 0; } }
+.ping-soft { animation: ping-soft 2s ease-out infinite; transform-origin: center; }
+@keyframes orbit { to { transform: rotate(360deg); } }
+.orbit { animation: orbit 1.6s linear infinite; transform-origin: 32px 32px; }
+@keyframes breathe { 0%, 100% { opacity: 0.55; transform: scale(0.96); } 50% { opacity: 1; transform: scale(1); } }
+.breathe { animation: breathe 2.4s ease-in-out infinite; transform-origin: center; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
