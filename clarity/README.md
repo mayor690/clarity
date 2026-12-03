@@ -1,0 +1,344 @@
+# Clarity
+
+**Prediction markets, made clear.** A premium, minimal binary (Yes/No) prediction market on [Gno.land](https://gno.land), built for the Gnome Tavern hackathon.
+
+- **A real Gno realm** — all money logic lives on-chain in ~300 lines of readable Gno, plus a pure math package.
+- **Simple, auditable pricing** — pool-share (parimutuel). No curve, no fees, no admin.
+- **A refund guarantee** — unresolved markets void themselves and return every stake.
+- **A companion frontend** — Next.js (App Router, Server Components first), mobile-first, dark/light, obsessive about loading / empty / error / success states.
+- **Gnoweb rendering** — the realm also renders the markets list, each market, and each user's positions as Markdown.
+
+```
+Network : Onyx testnet (chain id onyx-1)
+RPC     : https://rpc.onyx.testnets.gno.land:443
+Faucet  : https://onyx.testnets.gno.land/faucet
+```
+
+> **Status — read this first.** The code was written and syntax-checked in an environment *without* the Gno toolchain or network, so it has **not yet been compiled, tested or deployed**. The first thing to do after unzipping is `gno test` (see [Verify before you trust](#verify-before-you-trust)). Gno's stdlib surface moved recently; every chain-specific call is isolated in one file (`gno/r/clarity/env.gno`) so any drift is a few-line fix.
+
+---
+
+## Table of contents
+
+1. [How it works](#how-it-works)
+2. [Repository layout](#repository-layout)
+3. [Architecture](#architecture)
+4. [Pricing model](#pricing-model)
+5. [Market lifecycle & resolution rules](#market-lifecycle--resolution-rules)
+6. [Realm API reference](#realm-api-reference)
+7. [Security model](#security-model)
+8. [Deploying to Onyx](#deploying-to-onyx)
+9. [Running the frontend](#running-the-frontend)
+10. [Local development with gnodev](#local-development-with-gnodev)
+11. [Testing](#testing)
+12. [Frontend design notes](#frontend-design-notes)
+13. [Verify before you trust](#verify-before-you-trust)
+14. [Known limitations & roadmap](#known-limitations--roadmap)
+15. [Demo video](#demo-video)
+
+---
+
+## How it works
+
+1. **Create** — anyone opens a market: title, optional description, optional category, an end time, an optional creator note, and an optional designated resolver (defaults to the creator).
+2. **Buy** — traders attach GNOT to `BuyYes` or `BuyNo`. All stakes form one shared pool.
+3. **Resolve** — after the end time, the resolver (and only the resolver) records Yes or No.
+4. **Claim** — winners call `Claim` and receive their pro-rata share of the **entire** pool.
+5. **Void safety net** — if nobody resolves within 7 days of the end time, the market is void and everyone reclaims their stake.
+
+Worked example: Alice stakes 3 GNOT on Yes, Bob stakes 1 GNOT on No. Pool = 4 GNOT, Yes = 75%. If Yes wins, Alice receives `3 × 4 ÷ 3 = 4 GNOT`.
+
+## Repository layout
+
+```
+clarity/
+├── gno/
+│   ├── p/odds/                 Pure package: odds + payout math (+ tests)
+│   │   ├── gnomod.toml
+│   │   ├── odds.gno
+│   │   └── odds_test.gno
+│   └── r/clarity/              The realm
+│       ├── gnomod.toml
+│       ├── clarity.gno         Types, state, entrypoints (Create/Buy/Resolve/Claim)
+│       ├── views.gno           JSON read API for the frontend (vm/qeval)
+│       ├── render.gno          Markdown rendering for gnoweb
+│       ├── env.gno             The ONLY file touching chain/runtime APIs
+│       └── clarity_test.gno    Realm tests
+├── web/                        Next.js frontend (pnpm)
+├── scripts/                    build-gno, deploy, smoke, demo-calls
+├── docs/DEMO_SCRIPT.md         Shot-by-shot demo video script
+├── Makefile
+└── README.md
+```
+
+Everything under `gno/` uses the placeholder namespace `YOUR_NS`. On Gno.land your own `g1…` address is a valid namespace and needs no registration; `scripts/build-gno.sh` substitutes it for you.
+
+## Architecture
+
+```
+┌────────────┐   wallet tx (Adena, DoContract)   ┌────────────────────────────┐
+│  Browser   │ ────────────────────────────────▶ │  gno.land/r/<ns>/clarity   │
+│ (Next.js   │                                   │  ├─ CreateMarket           │
+│  client)   │                                   │  ├─ BuyYes / BuyNo         │
+└─────┬──────┘                                   │  ├─ Resolve                │
+      │ fetch /api/*                             │  ├─ Claim                  │
+      ▼                                          │  ├─ *JSON() views          │
+┌────────────┐   abci_query vm/qeval (server)    │  └─ Render()  → gnoweb     │
+│ Next.js    │ ────────────────────────────────▶ └──────────────┬─────────────┘
+│ server     │                                                  │ imports
+│ (RSC +     │                                   ┌──────────────▼─────────────┐
+│  routes)   │                                   │ gno.land/p/<ns>/odds       │
+└────────────┘                                   │ YesBps(), Payout()         │
+                                                 └────────────────────────────┘
+```
+
+**Design decisions**
+
+| Decision | Why |
+|---|---|
+| Pure `odds` package | Money math is stateless, tiny and independently testable; it can be audited without reading the realm. |
+| `env.gno` adapter | One file contains all chain-API calls (caller, attached coins, events, clock). |
+| State derived from the clock | `open → awaiting → void` is computed, never stored, so it can't drift or be mis-set. |
+| `payoutFor()` shared by `Claim` and the views | The UI's "claimable" number is computed by the exact function that pays out. |
+| JSON views via `vm/qeval` | The frontend reads structured data instead of scraping Markdown. |
+| Server-side RPC | The browser never talks to the node; `GNO_RPC_URL` stays server-only and the app proxies two read routes. |
+| Wallet only for writes | Reads are Server Components; the wallet is used client-side for transactions alone. |
+
+## Pricing model
+
+**Pool-share (parimutuel).** Chosen over constant-product because it is *solvent by construction* and needs no liquidity provider:
+
+```
+implied P(Yes) = YesPool / (YesPool + NoPool)          (50% when empty)
+payout         = stake × TotalPool ÷ WinningPool        (rounded down)
+```
+
+- Winners' payouts sum to ≤ `TotalPool`; the realm can never owe more than it holds. Rounding dust (< 1 µGNOT per claim) stays in the realm.
+- 128-bit intermediate math (`math/bits`) prevents overflow at any realistic pool size.
+- Trade-off: early stakers aren't "locked in" at the price they saw — a payout depends on final pools. The UI states this next to every estimate. A CPMM/LMSR variant is a natural v2.
+
+Edge cases, all covered by tests:
+
+| Case | Result |
+|---|---|
+| Resolved, but the winning pool is empty | Everyone refunded their stake |
+| Void (unresolved after grace) | Everyone refunded their stake |
+| Loser calls `Claim` | Aborts with `nothing to claim` |
+| Second `Claim` | Aborts with `nothing to claim` |
+
+## Market lifecycle & resolution rules
+
+```
+ now < EndTime                       ──▶ open       (BuyYes / BuyNo)
+ EndTime ≤ now < EndTime + 7 days    ──▶ awaiting   (only the resolver may Resolve)
+ outcome recorded                    ──▶ resolved   (winners Claim)
+ EndTime + 7 days ≤ now, no outcome  ──▶ void       (everyone Claims a refund)
+```
+
+- Only `market.Resolver` can call `Resolve`, only in `awaiting`, exactly once.
+- The resolver is chosen at creation, shown on every market page, and cannot be changed.
+- Constants: `MinStake` 1 GNOT · `MinDuration` 10 min · `MaxDuration` 365 d · `ResolveGrace` 7 d.
+
+## Realm API reference
+
+**Transactions** (crossing functions — first parameter is `cur realm`)
+
+| Function | Args | Sends | Notes |
+|---|---|---|---|
+| `CreateMarket` | `title, description, category, note string, endUnix int64, resolver string` | — | Returns market ID. `resolver == ""` ⇒ creator. |
+| `BuyYes` / `BuyNo` | `id uint64` | ≥ 1 GNOT in `ugnot` | Must be a direct user call; ugnot only. |
+| `Resolve` | `id uint64, yes bool` | — | Resolver only, `awaiting` only. |
+| `Claim` | `id uint64` | — | Returns ugnot paid. Winners or refunds. |
+
+**Reads** (all return one JSON string; amounts are decimal strings in ugnot)
+
+| Function | Returns |
+|---|---|
+| `StatsJSON()` | `{"markets":N,"volume":"…"}` |
+| `ListJSON(offset, limit)` | `{"total":N,"markets":[Market…]}` newest first, `limit ≤ 100` |
+| `MarketJSON(id)` | `Market` or `null` |
+| `ActivityJSON(id)` | last ≤ 50 trades, newest first |
+| `PositionJSON(id, addr)` | `{"yes","no","claimed","claimable"}` |
+| `UserJSON(addr)` | `[{"market":Market,"position":Position}…]` |
+| `MarketCount()` | `uint64` |
+
+`Market` = `id, title, description, category, note, creator, resolver, createdAt, endTime, resolvedAt, yesPool, noPool, yesBps, traders, state ("open"|"awaiting"|"resolved"|"void"), outcome ("none"|"yes"|"no")`.
+
+**Gnoweb routes** — `/r/<ns>/clarity` (list), `…:market/<id>`, `…:user/<address>`.
+
+**Events** — `MarketCreated`, `Buy`, `Resolved`, `Claimed`.
+
+## Security model
+
+| Threat | Mitigation |
+|---|---|
+| Unauthorised resolution | `caller() == m.Resolver`, state must be `awaiting` |
+| Double claim / reentrancy | `Claimed = true` is set **before** the banker send |
+| Insolvency | Payout formula bounds total payouts by the pool; losers get nothing, never negative |
+| Stuck funds (wrong coin, relayed calls) | Only `ugnot` accepted; buys must be direct user calls (`IsUserCall`) |
+| Resolver disappears | Auto-void after 7 days ⇒ full refunds |
+| Integer overflow | 128-bit `bits.Mul64/Div64`; amounts are `uint64` ugnot |
+| Input abuse | Length limits, trimmed strings, time bounds, address validation |
+| Live-object leaks | Realm never returns the live `*avl.Tree` from any exported function |
+
+**Not mitigated (by design, documented in the UI):** a resolver can resolve dishonestly. Clarity makes the resolver visible *before* you stake and bounds the downside of absence — it does not claim to solve oracles. The resolver may also hold a position; this is visible on-chain.
+
+## Deploying to Onyx
+
+### Prerequisites
+
+1. Install the Gno toolchain (`gno`, `gnokey`, `gnodev`) — see <https://docs.gno.land/builders/getting-started>.
+2. Create a key and fund it from the faucet:
+   ```bash
+   gnokey add mykey                 # note the g1… address: this is your namespace
+   # then request testnet GNOT at https://onyx.testnets.gno.land/faucet
+   gnokey query bank/balances/<g1…> -remote https://rpc.onyx.testnets.gno.land:443
+   ```
+3. If a deploy fails with *"has not signed the required CLA"*, sign once at `r/sys/cla` on the network and retry.
+
+### Deploy
+
+```bash
+NS=g1youraddress ./scripts/deploy.sh mykey
+```
+
+This substitutes your namespace, runs the odds tests, then deploys `gno.land/p/<NS>/odds` followed by `gno.land/r/<NS>/clarity` with `gnokey maketx addpkg`.
+
+Overrides: `CHAIN_ID`, `REMOTE`, `GAS_FEE`, `GAS_WANTED`, and `EXTRA_FLAGS` (e.g. a storage-deposit flag if your `gnokey` version requires one — run `gnokey maketx addpkg --help`).
+
+### Verify
+
+```bash
+NS=g1youraddress ./scripts/smoke.sh        # read-only checks
+```
+
+Browse it at `https://onyx.testnets.gno.land/r/<NS>/clarity`.
+
+### Scripted happy path (also great for the demo)
+
+```bash
+export NS=g1youraddress KEY=mykey
+./scripts/demo-calls.sh create                 # 15-minute market
+./scripts/demo-calls.sh buy-yes 1 5            # 5 GNOT on Yes
+KEY=otherkey ./scripts/demo-calls.sh buy-no 1 2
+# …wait for the end time…
+./scripts/demo-calls.sh resolve 1 yes
+./scripts/demo-calls.sh claim 1
+```
+
+### Testnet deployment record
+
+Fill in after you deploy:
+
+| Item | Value |
+|---|---|
+| Realm path | `gno.land/r/<NS>/clarity` |
+| Pure package | `gno.land/p/<NS>/odds` |
+| gnoweb | `https://onyx.testnets.gno.land/r/<NS>/clarity` |
+| Frontend | _your Vercel/host URL_ |
+
+## Running the frontend
+
+```bash
+cd web
+cp .env.example .env.local        # set NEXT_PUBLIC_REALM_PATH=gno.land/r/<NS>/clarity
+pnpm install
+pnpm dev                          # http://localhost:3000
+pnpm typecheck && pnpm build      # before shipping
+```
+
+Requirements: Node 20+, pnpm, and the [Adena](https://www.adena.app/) browser wallet set to Onyx for transactions. Browsing works without a wallet.
+
+**Environment**
+
+| Variable | Scope | Purpose |
+|---|---|---|
+| `GNO_RPC_URL` | **server-only** | Node RPC used by Server Components and API routes |
+| `NEXT_PUBLIC_REALM_PATH` | public | Realm package path |
+| `NEXT_PUBLIC_CHAIN_ID` | public | Display only (`onyx-1`) |
+| `NEXT_PUBLIC_GNOWEB_URL` / `NEXT_PUBLIC_FAUCET_URL` | public | Links |
+| `NEXT_PUBLIC_GAS_FEE` / `NEXT_PUBLIC_GAS_WANTED` | public | Wallet tx limits (ugnot) |
+
+No secrets are used anywhere; nothing sensitive may ever go in a `NEXT_PUBLIC_` variable.
+
+**Structure**
+
+```
+web/src/
+├── app/                 / (list)  /markets/[id]  /create  /portfolio  /how-it-works
+│   └── api/             position + portfolio read proxies (server-side RPC)
+├── components/          market-panel (trade/resolve/claim), create-form, portfolio-view, …
+│   └── ui/              shadcn-style primitives (button, card, input, badge, skeleton)
+└── lib/                 gno.ts (server-only RPC), odds.ts, format.ts, types.ts, limits.ts
+```
+
+## Local development with gnodev
+
+```bash
+./scripts/build-gno.sh g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5 .build-gno
+gnodev .build-gno/p/odds .build-gno/r/clarity     # hot-reloading local chain + gnoweb
+```
+
+Then point the frontend at it: `GNO_RPC_URL=http://127.0.0.1:26657` and `NEXT_PUBLIC_REALM_PATH=gno.land/r/g1jg…/clarity`. Local chain id is `dev`; `gnodev` ships a funded `test1` key.
+
+## Testing
+
+```bash
+make test-odds      # pure package — self-contained
+make test-realm     # realm tests
+```
+
+The realm imports `gno.land/p/<NS>/odds`. If your `gno` version can't resolve that import locally, deploy `odds` to your local `gnodev` first (or to Onyx), then re-run.
+
+Realm tests cover: input validation · pool/odds updates · stake minimum, post-end and unknown-market rejection · resolver access control and designated resolvers · single resolution · pro-rata payouts and double-claim rejection · void refunds · "nobody backed the winner" refunds · JSON/Render smoke checks. A test-only `clockOffset` fast-forwards time; it has no production setter.
+
+Frontend: `pnpm typecheck` and `pnpm build`.
+
+## Frontend design notes
+
+- **Dark-first, light supported** via CSS variables (`prefers-color-scheme`). System font stack with tabular numerals — fast and crisp.
+- **Colour is never the only signal**: Yes/No always carry labels and percentages; the odds bar has an `aria-label`.
+- **States everywhere**: skeleton loaders for list/detail/portfolio, empty states (no markets, no matches, no positions, wallet not connected), error states with retry, success toasts, an inline `aria-live` stake validator.
+- **Micro-interactions**: odds bar eases on change, press-scale on buttons, staggered card entrance, pulse on the *Open* badge, live countdown that flips the panel from *trade* to *resolve* the moment time runs out. All respect `prefers-reduced-motion`.
+- **Trust surfaces**: a plain-language *Rules* card on every market (resolver, deadlines, payout formula, void date), a footer link to the realm source on gnoweb, a *How it works* page with a worked example.
+- **Mobile-first**: bottom tab bar with safe-area insets, thumb-reachable actions, single-column flows that expand to two columns on desktop with a sticky action panel.
+- **Server Components first**: list/detail pages render on the server; only the wallet, trade panel, create form and portfolio are client components.
+- **Accessibility**: skip link, visible focus rings, labelled controls, `role=alert` errors, semantic landmarks.
+
+## Verify before you trust
+
+What was **confirmed against current documentation** while building this (Dec 2026):
+
+- Onyx = chain id `onyx-1`, RPC `https://rpc.onyx.testnets.gno.land:443`, with a faucet; your own `g1…` address works as a namespace.
+- Realm crossing functions take `cur realm`; banker usage is `banker.NewBanker(banker.BankerTypeRealmSend, cur)` + `SendCoins(cur.Address(), …, chain.Coins{…})`; attached coins via `chain/runtime/unsafe` `OriginSend()`.
+- Package paths use the `/v0` layout (`gno.land/p/nt/avl/v0`).
+- `gnomod.toml` uses `module = "…"` and `gno = "0.9"`.
+- Test helpers: `testing.SetRealm(testing.NewUserRealm(addr))`, `SetOriginCaller`, `SetOriginSend`, `IssueCoins`, and `uassert.AbortsContains`.
+- Adena: `window.adena.AddEstablish / GetAccount / DoContract` with `/vm.m_call` messages.
+
+What has **not** been run, so check first:
+
+1. `gno test` for both packages (compilation of everything under `gno/`).
+2. `chain.Emit`, `math/bits` availability, and `address.IsValid()` in your toolchain version.
+3. Adena's current response shape and `gasFee` units (`web/src/components/wallet-provider.tsx` is tolerant, but confirm on a real wallet).
+4. `pnpm install && pnpm typecheck && pnpm build` (files parse cleanly; full type-checking needs the dependencies installed).
+5. The `vm/qeval` response format parsing in `web/src/lib/gno.ts` against a live node.
+
+Suggested first 30 minutes: `make test-odds` → `make test-realm` → `gnodev` → point the frontend at it → full happy path → deploy to Onyx.
+
+## Known limitations & roadmap
+
+- Resolver trust is explicit but not removed (v2: multi-sig resolvers, dispute window, or an oracle realm).
+- Payouts depend on final pools (v2: CPMM/LMSR so odds lock at purchase).
+- No sell-before-resolution; positions are held to settlement.
+- Activity feed keeps the last 50 trades per market on-chain; a tx-indexer would enable full history.
+- List endpoint caps at 100 markets per call; the frontend currently fetches the newest 100.
+- Realm is unaudited. Testnet use only.
+
+## Demo video
+
+See [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) for a shot-by-shot script (≈ 2:30) covering the full happy path and the refund guarantee.
+
+## License
+
+MIT

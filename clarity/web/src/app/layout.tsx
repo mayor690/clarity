@@ -1,0 +1,35 @@
+import type { Metadata, Viewport } from "next";
+import type { ReactNode } from "react";
+import "./globals.css";
+import { ToastProvider } from "@/components/toast";
+import { WalletProvider } from "@/components/wallet-provider";
+import { SiteHeader } from "@/components/site-header";
+import { SiteFooter } from "@/components/site-footer";
+import { MobileNav } from "@/components/mobile-nav";
+
+export const metadata: Metadata = {
+  title: { default: "Clarity — Prediction markets, made clear", template: "%s · Clarity" },
+  description: "Simple, transparent binary prediction markets on Gno.land. Every rule is readable on-chain.",
+};
+
+export const viewport: Viewport = { themeColor: "#0a0c10", width: "device-width", initialScale: 1 };
+
+export default function RootLayout({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en">
+      <body>
+        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-accent focus:px-4 focus:py-2 focus:text-accent-ink">
+          Skip to content
+        </a>
+        <WalletProvider>
+          <ToastProvider>
+            <SiteHeader />
+            <main id="main" className="mx-auto max-w-6xl px-4 pb-8 pt-8 sm:px-6 md:pt-12">{children}</main>
+            <SiteFooter />
+            <MobileNav />
+          </ToastProvider>
+        </WalletProvider>
+      </body>
+    </html>
+  );
+}
