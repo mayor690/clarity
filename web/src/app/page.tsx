@@ -25,10 +25,10 @@ export default async function HomePage({ searchParams }: { searchParams: Promise
           <p className="inline-flex items-center gap-2 rounded-full border border-line glass px-3 py-1 text-xs font-medium text-subtle">
             <ShieldCheck className="size-3.5 text-yes" aria-hidden /> Every rule is readable on-chain
           </p>
-          <h1 className="mt-5 text-5xl font-semibold leading-[1.02] sm:text-6xl">
+          <h1 className="mt-5 text-wrap text-[clamp(2rem,9.4vw,3.75rem)] font-semibold leading-[1.04]">
             Call it.<br /><span className="text-gradient">Own the outcome.</span>
           </h1>
-          <p className="mt-5 max-w-xl text-lg text-subtle">
+          <p className="mt-5 max-w-xl text-base text-subtle [text-wrap:wrap] sm:text-lg">
             Back Yes or No on any question. Winners split the whole pool. No fees, no admin, and if a market is never resolved, everyone gets their stake back.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
