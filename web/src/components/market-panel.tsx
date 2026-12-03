@@ -9,6 +9,8 @@ import { formatDateTime, formatGnot, formatPct, formatRemaining, parseGnot } fro
 import { LIMITS } from "@/lib/limits";
 import { FAUCET_URL } from "@/lib/config";
 import { useWallet, friendlyError } from "@/components/wallet-provider";
+import { Burst } from "@/components/burst";
+import { OddsBar } from "@/components/odds-bar";
 import { useToast } from "@/components/toast";
 import { useNowSec } from "@/components/countdown";
 import { Button } from "@/components/ui/button";
@@ -60,6 +62,7 @@ function TradePanel({ market, onDone }: { market: Market; onDone: () => void }) 
   const [side, setSide] = useState<Side>("yes");
   const [amount, setAmount] = useState("5");
   const [busy, setBusy] = useState(false);
+  const [burst, setBurst] = useState(0);
 
   const stake = parseGnot(amount);
   const tooLow = stake !== null && stake < LIMITS.minStakeUgnot;
@@ -75,6 +78,7 @@ function TradePanel({ market, onDone }: { market: Market; onDone: () => void }) 
     setBusy(true);
     try {
       await wallet.call(side === "yes" ? "BuyYes" : "BuyNo", [String(market.id)], stake);
+      setBurst((n) => n + 1);
       toast.push({ tone: "success", title: `You’re in: ${formatGnot(stake)} GNOT on ${side.toUpperCase()}`, description: "The odds update as soon as the block lands." });
       setTimeout(onDone, 1500);
     } catch (e) {
@@ -110,17 +114,28 @@ function TradePanel({ market, onDone }: { market: Market; onDone: () => void }) 
             <button key={p} onClick={() => setAmount(p)} className="flex-1 rounded-lg border border-line py-1.5 text-xs font-medium text-subtle transition hover:border-line-strong hover:text-ink active:scale-95">{p}</button>
           ))}
         </div>
+        <div className="mt-3">
+          <label htmlFor="stake-slider" className="sr-only">Stake amount slider</label>
+          <input id="stake-slider" type="range" min={1} max={100} step={1} className="slider"
+            value={Math.min(100, Math.max(1, Math.round(Number(amount) || 1)))}
+            onChange={(e) => setAmount(e.target.value)}
+            style={{ ["--p" as string]: `${Math.min(100, Math.max(0, ((Number(amount) || 1) - 1) / 99 * 100))}%`, ["--fill" as string]: side === "yes" ? "var(--yes)" : "var(--no)" }} />
+          <div className="flex justify-between text-[11px] text-faint tabular"><span>1</span><span>25</span><span>50</span><span>75</span><span>100 GNOT</span></div>
+        </div>
         <p id="stake-error" role="alert" className="mt-2 min-h-4 text-xs text-no">{error}</p>
       </div>
 
       <dl className="mt-3 space-y-2 rounded-xl bg-elevated p-4 text-sm tabular">
         <Row label="If " side={side} suffix=" wins you receive" value={valid ? `≈ ${formatGnot(payout)} GNOT` : "—"} strong />
         <Row label="Profit if you’re right" value={valid ? `+${formatGnot(profit < 0n ? 0n : profit)} GNOT` : "—"} />
+        <Row label="Return multiple" value={valid && stake > 0n ? `${(Number((payout * 100n) / stake) / 100).toFixed(2)}x` : "—"} />
         <Row label="Yes odds after you stake" value={formatPct(newYes)} />
       </dl>
+      <div className="mt-3 rounded-xl bg-elevated px-4 py-3"><OddsBar yesBps={newYes} size="sm" /></div>
       <p className="mt-2 text-xs text-faint">This is an estimate at today’s pools. Payouts shift as others stake, and the final amount is set at resolution.</p>
 
-      <div className="mt-5">
+      <div className="relative mt-5">
+        <Burst burstKey={burst} />
         {wallet.status === "connected" ? (
           <Button size="lg" variant={side} className="w-full" disabled={!valid} loading={busy} onClick={submit}>
             {busy ? "Confirm in your wallet…" : valid ? `Back ${side.toUpperCase()} with ${formatGnot(stake ?? 0n)} GNOT` : `Back ${side.toUpperCase()}`}
@@ -206,6 +221,7 @@ function SettledPanel({ market, state, position, loading, onDone }: { market: Ma
   const toast = useToast();
   const [busy, setBusy] = useState(false);
   const [claimed, setClaimed] = useState(false);
+  const [burst, setBurst] = useState(0);
 
   const claimable = position ? BigInt(position.claimable) : 0n;
   const staked = position ? BigInt(position.yes) + BigInt(position.no) : 0n;
@@ -217,6 +233,7 @@ function SettledPanel({ market, state, position, loading, onDone }: { market: Ma
     try {
       await wallet.call("Claim", [String(market.id)]);
       setClaimed(true);
+      setBurst((n) => n + 1);
       toast.push({ tone: "success", title: isRefund ? "Refund on its way" : "Winnings on their way", description: `${formatGnot(claimable)} GNOT is on its way to your wallet.` });
       setTimeout(onDone, 1500);
     } catch (e) {
@@ -234,7 +251,8 @@ function SettledPanel({ market, state, position, loading, onDone }: { market: Ma
         {isRefund ? "The resolver never recorded an outcome, so every stake is refundable in full." : "Winners split the whole pool in proportion to their stake."}
       </p>
 
-      <div className="mt-5">
+      <div className="relative mt-5">
+        <Burst burstKey={burst} count={36} />
         {wallet.status !== "connected" ? <ConnectPrompt />
           : loading || position === null ? <Skeleton className="h-12 w-full" />
           : claimed || position.claimed ? (

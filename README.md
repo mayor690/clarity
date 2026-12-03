@@ -311,6 +311,7 @@ Frontend: `pnpm typecheck` and `pnpm build`.
 - **Colour is never the only signal**: Yes/No always carry labels and percentages; the odds bar has an `aria-label`.
 - **States everywhere**: skeleton loaders for list/detail/portfolio, empty states (no markets, no matches, no positions, wallet not connected), error states with retry, success toasts, an inline `aria-live` stake validator.
 - **Micro-interactions**: odds bar eases on change, press-scale on buttons, staggered card entrance, pulse on the *Open* badge, live countdown that flips the panel from *trade* to *resolve* the moment time runs out. All respect `prefers-reduced-motion`.
+- **Odds history**: each market charts how the Yes probability moved, rebuilt from the real pools and trades, so every point is exact. A stake slider previews payout, return multiple and the new odds before you sign, and confirmed stakes and claims get a short celebration.
 - **Trust surfaces**: a plain-language *Rules* card on every market (resolver, deadlines, payout formula, void date), a footer link to the realm source on gnoweb, a *How it works* page with a worked example.
 - **Mobile-first**: bottom tab bar with safe-area insets, thumb-reachable actions, single-column flows that expand to two columns on desktop with a sticky action panel.
 - **Server Components first**: list/detail pages render on the server; only the wallet, trade panel, create form and portfolio are client components.

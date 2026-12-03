@@ -9,12 +9,13 @@ import { StateBadge, Tag } from "@/components/ui/badge";
 import { OddsBar } from "@/components/odds-bar";
 import { RulesCard } from "@/components/rules-card";
 import { ActivityFeed } from "@/components/activity-feed";
+import { OddsChart } from "@/components/odds-chart";
 import { MarketPanel } from "@/components/market-panel";
 import { ShareButton } from "@/components/share-button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/states";
-import type { Market } from "@/lib/types";
+import type { Market, Trade } from "@/lib/types";
 
 type Params = { id: string };
 const parseId = (s: string): number | null => (/^\d{1,9}$/.test(s) && Number(s) > 0 ? Number(s) : null);
@@ -46,6 +47,8 @@ export default async function MarketPage({ params }: { params: Promise<Params> }
   if (!market) notFound();
 
   const volume = BigInt(market.yesPool) + BigInt(market.noPool);
+  const tradesPromise = getActivity(market.id);
+  tradesPromise.catch(() => undefined); // handled where it is awaited
 
   return (
     <div className="space-y-6">
@@ -76,9 +79,12 @@ export default async function MarketPage({ params }: { params: Promise<Params> }
             <p className="mt-6 text-xs text-faint">Created {formatDateTime(market.createdAt)}</p>
           </Card>
 
+          <Suspense fallback={<Card className="p-5"><Skeleton className="h-4 w-32" /><Skeleton className="mt-4 h-40 w-full" /></Card>}>
+            <History market={market} trades={tradesPromise} />
+          </Suspense>
           <RulesCard market={market} />
           <Suspense fallback={<Card className="p-5"><Skeleton className="h-4 w-32" /><Skeleton className="mt-4 h-10 w-full" /><Skeleton className="mt-2 h-10 w-full" /></Card>}>
-            <Activity id={market.id} />
+            <Activity trades={tradesPromise} />
           </Suspense>
         </div>
 
@@ -92,9 +98,17 @@ function Stat({ label, value }: { label: string; value: string }) {
   return <div><dt className="text-xs text-faint">{label}</dt><dd className="mt-1 font-semibold">{value}</dd></div>;
 }
 
-async function Activity({ id }: { id: number }) {
+async function History({ market, trades }: { market: Market; trades: Promise<Trade[]> }) {
   try {
-    return <ActivityFeed trades={await getActivity(id)} />;
+    return <OddsChart market={market} trades={await trades} />;
+  } catch {
+    return null; // the activity card below already reports the outage
+  }
+}
+
+async function Activity({ trades }: { trades: Promise<Trade[]> }) {
+  try {
+    return <ActivityFeed trades={await trades} />;
   } catch {
     return <Card className="p-5 text-sm text-subtle">Activity is temporarily unavailable.</Card>;
   }
