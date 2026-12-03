@@ -32,7 +32,7 @@ create_market() {
 
 # Seeds a realistic set of markets so the app never looks empty.
 # KEY backs Yes on each market; if KEY2 is set it backs No, so the odds bars move.
-# The last market ends in ~11 minutes and is NOT resolved: after 7 days it voids,
+# The last market ends in ~25 minutes and is NOT resolved: after 7 days it voids,
 # which gives you a real refund flow to demo before the deadline.
 seed() {
   local start; start="$(market_count)"
@@ -59,7 +59,7 @@ seed() {
     "Counted from on-chain events."
     "Refund guarantee demo."
   )
-  local durs=($((30*D)) $((18*D)) $((45*D)) $((14*D)) 660)
+  local durs=($((30*D)) $((18*D)) $((45*D)) $((14*D)) 1500)
   local i id
   for i in "${!titles[@]}"; do
     create_market "${titles[$i]}" "${descs[$i]}" "${cats[$i]}" "${notes[$i]}" "${durs[$i]}"

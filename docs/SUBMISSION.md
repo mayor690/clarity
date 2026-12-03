@@ -18,7 +18,7 @@ Deadline: **18 December 2026, 01:00 UTC**. Submit on DoraHacks.
 
 1. Seed the app so it has real activity: `NS=<your g1 address> KEY=<key> KEY2=<second key> ./scripts/demo-calls.sh seed`
    - Needs two funded Onyx accounts (use the faucet). Each creation and stake costs a small network fee.
-   - The last seeded market ends in about 11 minutes and is left unresolved on purpose. It voids seven days after it ends, so you can show the refund guarantee before the deadline.
+   - The last seeded market ends in about 25 minutes and is left unresolved on purpose. It voids seven days after it ends, so you can show the refund guarantee before the deadline.
 2. Run `make test-odds` and `make test-realm` and paste the passing output into the README if you like.
 3. Do one full flow with Adena on the live site: create, stake from two accounts, resolve, claim.
 4. Record the demo (about 2:30) and add the link to the README and the DoraHacks page.
