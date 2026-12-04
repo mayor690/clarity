@@ -34,6 +34,8 @@ interface WalletApi {
   disconnect: () => void;
   /** Calls a realm function. `sendUgnot` attaches coins. Throws Error with a readable message. */
   call: (fn: string, args: string[], sendUgnot?: bigint) => Promise<{ hash?: string }>;
+  /** Sends several realm calls in ONE wallet signature. Gas scales with the number of calls. */
+  callMany: (calls: { fn: string; args: string[] }[]) => Promise<{ hash?: string }>;
 }
 
 const WalletContext = createContext<WalletApi | null>(null);
@@ -131,28 +133,31 @@ export function WalletProvider({ children }: { children: ReactNode }) {
     setStatus("disconnected");
   }, []);
 
-  const call = useCallback<WalletApi["call"]>(async (fn, args, sendUgnot) => {
+  const send = useCallback(async (calls: { fn: string; args: string[]; sendUgnot?: bigint }[]) => {
     if (!window.adena || !address) throw new Error("Connect your wallet first.");
     if (!(await isOnRealmChain())) await switchNetwork();
     const res = await window.adena.DoContract({
-      messages: [{
+      messages: calls.map((c) => ({
         type: "/vm.m_call",
         value: {
           caller: address,
-          send: sendUgnot && sendUgnot > 0n ? `${sendUgnot}ugnot` : "",
+          send: c.sendUgnot && c.sendUgnot > 0n ? `${c.sendUgnot}ugnot` : "",
           pkg_path: REALM_PATH,
-          func: fn,
-          args,
+          func: c.fn,
+          args: c.args,
         },
-      }],
-      gasFee: GAS_FEE,
-      gasWanted: GAS_WANTED,
+      })),
+      gasFee: GAS_FEE * calls.length,
+      gasWanted: GAS_WANTED * calls.length,
     });
     if (failed(res)) throw new Error(friendlyError(res.message));
     return { hash: res.data?.hash };
   }, [address, isOnRealmChain, switchNetwork]);
 
-  const value = useMemo<WalletApi>(() => ({ status, address, wrongNetwork, switchNetwork, connect, disconnect, call }), [status, address, wrongNetwork, switchNetwork, connect, disconnect, call]);
+  const call = useCallback<WalletApi["call"]>((fn, args, sendUgnot) => send([{ fn, args, sendUgnot }]), [send]);
+  const callMany = useCallback<WalletApi["callMany"]>((calls) => send(calls), [send]);
+
+  const value = useMemo<WalletApi>(() => ({ status, address, wrongNetwork, switchNetwork, connect, disconnect, call, callMany }), [status, address, wrongNetwork, switchNetwork, connect, disconnect, call, callMany]);
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }
 

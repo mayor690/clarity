@@ -12,6 +12,9 @@ import { ActivityFeed } from "@/components/activity-feed";
 import { OddsChart } from "@/components/odds-chart";
 import { MarketPanel } from "@/components/market-panel";
 import { ShareButton } from "@/components/share-button";
+import { MarketTimeline } from "@/components/market-timeline";
+import { MarketCard } from "@/components/market-card";
+import { getMarkets } from "@/lib/activity";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ErrorState } from "@/components/states";
@@ -70,6 +73,8 @@ export default async function MarketPage({ params }: { params: Promise<Params> }
 
             <div className="mt-8"><OddsBar yesBps={market.yesBps} size="lg" /></div>
 
+            <div className="mt-8 border-t border-line pt-6"><MarketTimeline market={market} /></div>
+
             <dl className="mt-8 grid grid-cols-2 gap-4 border-t border-line pt-6 text-sm sm:grid-cols-4 tabular">
               <Stat label="Yes pool" value={`${formatGnot(market.yesPool)} GNOT`} />
               <Stat label="No pool" value={`${formatGnot(market.noPool)} GNOT`} />
@@ -90,6 +95,8 @@ export default async function MarketPage({ params }: { params: Promise<Params> }
 
         <aside className="lg:sticky lg:top-24 lg:self-start"><MarketPanel market={market} /></aside>
       </div>
+
+      <Suspense fallback={null}><MoreMarkets currentId={market.id} /></Suspense>
     </div>
   );
 }
@@ -111,5 +118,24 @@ async function Activity({ trades }: { trades: Promise<Trade[]> }) {
     return <ActivityFeed trades={await trades} />;
   } catch {
     return <Card className="p-5 text-sm text-subtle">Activity is temporarily unavailable.</Card>;
+  }
+}
+
+async function MoreMarkets({ currentId }: { currentId: number }) {
+  try {
+    const others = (await getMarkets()).filter((m) => m.id !== currentId);
+    // Open markets with the most stakes first: the best places to go next.
+    const rank = (m: Market) => (m.state === "open" ? 0 : 1);
+    const pool = (m: Market) => BigInt(m.yesPool) + BigInt(m.noPool);
+    const picks = others.sort((a, b) => rank(a) - rank(b) || (pool(b) > pool(a) ? 1 : pool(b) < pool(a) ? -1 : 0)).slice(0, 3);
+    if (picks.length === 0) return null;
+    return (
+      <section aria-labelledby="more-markets" className="space-y-4 pt-4">
+        <h2 id="more-markets" className="text-xl font-semibold">More markets</h2>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{picks.map((m) => <MarketCard key={m.id} market={m} />)}</div>
+      </section>
+    );
+  } catch {
+    return null;
   }
 }

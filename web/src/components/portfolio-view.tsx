@@ -22,6 +22,7 @@ export function PortfolioView() {
   const [items, setItems] = useState<PortfolioItem[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [claiming, setClaiming] = useState<number | null>(null);
+  const [claimingAll, setClaimingAll] = useState(false);
 
   const load = useCallback(async () => {
     if (!wallet.address) return;
@@ -46,6 +47,17 @@ export function PortfolioView() {
     } finally { setClaiming(null); }
   }
 
+  async function claimAll(ids: number[], total: bigint) {
+    setClaimingAll(true);
+    try {
+      await wallet.callMany(ids.map((id) => ({ fn: "Claim", args: [String(id)] })));
+      toast.push({ tone: "success", title: `Claimed from ${ids.length} markets`, description: `${formatGnot(total)} GNOT is on its way, in one signature.` });
+      setTimeout(() => void load(), 1500);
+    } catch (e) {
+      toast.push({ tone: "error", title: "Couldn’t claim everything", description: e instanceof Error ? e.message : undefined });
+    } finally { setClaimingAll(false); }
+  }
+
   if (wallet.status === "checking") return <ListSkeleton />;
   if (wallet.status !== "connected") {
     return (
@@ -61,8 +73,23 @@ export function PortfolioView() {
   const staked = items.reduce((a, i) => a + BigInt(i.position.yes) + BigInt(i.position.no), 0n);
   const claimable = items.reduce((a, i) => a + BigInt(i.position.claimable), 0n);
 
+  const ready = items.filter(({ market, position }) => {
+    const st = now === null ? market.state : deriveState(market, now);
+    return !position.claimed && BigInt(position.claimable) > 0n && (st === "resolved" || st === "void");
+  });
+  const readyTotal = ready.reduce((a, i) => a + BigInt(i.position.claimable), 0n);
+
   return (
     <div className="space-y-6">
+      {ready.length > 1 && (
+        <Card className="flex flex-col gap-3 border-yes/30 bg-gradient-to-br from-yes/10 to-accent/5 p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <p className="font-[family-name:var(--font-display)] text-lg font-semibold">{ready.length} markets are ready to collect</p>
+            <p className="text-sm text-subtle">Claim <span className="font-medium text-ink tabular">{formatGnot(readyTotal)} GNOT</span> from all of them with a single signature.</p>
+          </div>
+          <Button size="lg" loading={claimingAll} onClick={() => claimAll(ready.map((r) => r.market.id), readyTotal)}>Claim all</Button>
+        </Card>
+      )}
       <div className="grid grid-cols-2 gap-4">
         <Card className="p-5"><p className="text-xs text-faint">Total staked</p><p className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tabular">{formatGnot(staked)} <span className="text-base text-subtle">GNOT</span></p></Card>
         <Card className="p-5"><p className="text-xs text-faint">Claimable now</p><p className="mt-1 font-[family-name:var(--font-display)] text-3xl font-semibold tabular text-accent">{formatGnot(claimable)} <span className="text-base text-subtle">GNOT</span></p></Card>

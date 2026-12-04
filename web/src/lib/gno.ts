@@ -26,23 +26,35 @@ interface AbciResponse {
  * qeval prints as `("<go-quoted-json>" string)`.
  */
 async function qeval<T>(expr: string): Promise<T> {
-  let res: Response;
-  try {
-    res = await fetch(RPC_URL, {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      cache: "no-store",
-      signal: AbortSignal.timeout(10_000),
-      body: JSON.stringify({
-        jsonrpc: "2.0",
-        id: 1,
-        method: "abci_query",
-        params: { path: "vm/qeval", data: Buffer.from(`${REALM_PATH}.${expr}`).toString("base64") },
-      }),
-    });
-  } catch (cause) {
-    throw new GnoError("Could not reach the Gno.land node.", { cause });
+  const init: RequestInit = {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    cache: "no-store",
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      id: 1,
+      method: "abci_query",
+      params: { path: "vm/qeval", data: Buffer.from(`${REALM_PATH}.${expr}`).toString("base64") },
+    }),
+  };
+
+  // Public RPC nodes occasionally hiccup or rate-limit: retry once, honouring Retry-After, before giving up.
+  let res: Response | null = null;
+  let lastError: unknown;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      res = await fetch(RPC_URL, { ...init, signal: AbortSignal.timeout(10_000) });
+      if (res.ok || (res.status !== 429 && res.status < 500)) break;
+      const wait = Math.min(2_000, Number(res.headers.get("retry-after") ?? 0) * 1000 || 400);
+      lastError = new Error(`HTTP ${res.status}`);
+      if (attempt === 0) await new Promise((r) => setTimeout(r, wait));
+    } catch (cause) {
+      lastError = cause;
+      res = null;
+      if (attempt === 0) await new Promise((r) => setTimeout(r, 400));
+    }
   }
+  if (!res) throw new GnoError("Could not reach the Gno.land node.", { cause: lastError });
   if (!res.ok) throw new GnoError(`Node responded with HTTP ${res.status}.`);
 
   const body = (await res.json()) as AbciResponse;
