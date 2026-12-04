@@ -347,7 +347,19 @@ Suggested check: `make test-odds` → `make test-realm` → one full happy path 
 
 ## Demo video
 
-See [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) for a shot-by-shot script (≈ 2:30) covering the full happy path and the refund guarantee.
+Watch the walkthrough: **<https://youtu.be/wmCt3Zc7ea4>**
+
+[![Clarity demo video](https://img.youtube.com/vi/wmCt3Zc7ea4/maxresdefault.jpg)](https://youtu.be/wmCt3Zc7ea4)
+
+A shot-by-shot script for re-recording lives in [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md).
+
+## Screenshots
+
+Add images to [`docs/screenshots/`](docs/screenshots/) and reference them here, for example:
+
+```md
+![Home](docs/screenshots/home.png)
+```
 
 ## License
 

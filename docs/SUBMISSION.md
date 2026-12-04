@@ -10,7 +10,7 @@ Deadline: **18 December 2026, 01:00 UTC**. Submit on DoraHacks.
 | Public code repository | Done: <https://github.com/mayor690/clarity> |
 | Genuine Gno component (realm or package) | Done: `gno/r/clarity` and `gno/p/odds` |
 | README that explains what it does and how to use it | Done: `README.md` |
-| Demo video | To do: record from `docs/DEMO_SCRIPT.md` |
+| Demo video | Done: <https://youtu.be/wmCt3Zc7ea4> |
 | Short project description | Below |
 | Name does not use the "Gno" prefix | Done: "Clarity" |
 
@@ -21,7 +21,7 @@ Deadline: **18 December 2026, 01:00 UTC**. Submit on DoraHacks.
    - The last seeded market ends in about 25 minutes and is left unresolved on purpose. It voids seven days after it ends, so you can show the refund guarantee before the deadline.
 2. Run `make test-odds` and `make test-realm` and paste the passing output into the README if you like.
 3. Do one full flow with Adena on the live site: create, stake from two accounts, resolve, claim.
-4. Record the demo (about 2:30) and add the link to the README and the DoraHacks page.
+4. Add the demo link (<https://youtu.be/wmCt3Zc7ea4>) to the DoraHacks submission page. It is already in the README.
 
 ## Short description (paste into DoraHacks)
 
