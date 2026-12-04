@@ -11,6 +11,11 @@ A premium, minimal Yes/No prediction market on <a href="https://gno.land">Gno.la
 </p>
 
 <p align="center">
+  <a href="https://youtu.be/wmCt3Zc7ea4"><img src="https://img.youtube.com/vi/wmCt3Zc7ea4/maxresdefault.jpg" alt="Watch the Clarity demo video" width="100%"></a><br>
+  <b>▶ <a href="https://youtu.be/wmCt3Zc7ea4">Watch the demo video</a></b>
+</p>
+
+<p align="center">
   <a href="https://clarity-pred.vercel.app"><img src="docs/screenshots/home.png" alt="Clarity home page with live markets" width="100%"></a>
 </p>
 
@@ -368,8 +373,6 @@ Suggested check: `make test-odds` → `make test-realm` → one full happy path 
 ## Demo video
 
 Watch the walkthrough: **<https://youtu.be/wmCt3Zc7ea4>**
-
-[![Clarity demo video](https://img.youtube.com/vi/wmCt3Zc7ea4/maxresdefault.jpg)](https://youtu.be/wmCt3Zc7ea4)
 
 A shot-by-shot script for re-recording lives in [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md).
 
