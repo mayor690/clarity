@@ -8,6 +8,10 @@
 - **A companion frontend** — Next.js (App Router, Server Components first), mobile-first, dark/light, obsessive about loading / empty / error / success states.
 - **Gnoweb rendering** — the realm also renders the markets list, each market, and each user's positions as Markdown.
 
+<p align="center">
+  <img src="docs/screenshots/home.png" alt="Clarity home page" width="100%">
+</p>
+
 ```
 Network : Onyx testnet (chain id onyx-1)
 RPC     : https://rpc.onyx.testnets.gno.land:443
@@ -355,11 +359,21 @@ A shot-by-shot script for re-recording lives in [`docs/DEMO_SCRIPT.md`](docs/DEM
 
 ## Screenshots
 
-Add images to [`docs/screenshots/`](docs/screenshots/) and reference them here, for example:
+<p align="center">
+  <img src="docs/screenshots/home.png" alt="Clarity home page with live markets" width="100%">
+</p>
 
-```md
-![Home](docs/screenshots/home.png)
-```
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/market.png" alt="Market page with odds chart and stake panel"><br><sub>A market: odds over time, rules, and the stake panel</sub></td>
+    <td width="50%"><img src="docs/screenshots/leaderboard.png" alt="Leaderboard of top traders and hottest markets"><br><sub>Leaderboard: top traders and hottest markets, read from the chain</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/screenshots/mobile.png" alt="Clarity on mobile" width="300"><br>
+  <sub>Mobile layout</sub>
+</p>
 
 ## License
 
