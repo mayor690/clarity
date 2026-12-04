@@ -1,16 +1,32 @@
-# Clarity
+<h1 align="center">Clarity</h1>
 
-**Prediction markets, made clear.** A premium, minimal binary (Yes/No) prediction market on [Gno.land](https://gno.land), built for the Gnome Tavern hackathon.
+<p align="center"><b>Prediction markets, made clear.</b><br>
+A premium, minimal Yes/No prediction market on <a href="https://gno.land">Gno.land</a>, built for the Gnome Tavern hackathon.</p>
+
+<p align="center">
+  <a href="https://clarity-pred.vercel.app"><b>Live app</b></a> ·
+  <a href="https://youtu.be/wmCt3Zc7ea4"><b>Demo video</b></a> ·
+  <a href="https://onyx.testnets.gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity"><b>Realm on gnoweb</b></a> ·
+  <a href="#testnet-deployment-record"><b>Deployment record</b></a>
+</p>
+
+<p align="center">
+  <a href="https://clarity-pred.vercel.app"><img src="docs/screenshots/home.png" alt="Clarity home page with live markets" width="100%"></a>
+</p>
+
+<table>
+  <tr>
+    <td width="42%"><img src="docs/screenshots/market.png" alt="Market page with odds chart and stake panel"><br><sub>A market: odds over time, rules and the stake panel</sub></td>
+    <td width="42%"><img src="docs/screenshots/leaderboard.png" alt="Leaderboard of top traders and hottest markets"><br><sub>Leaderboard, read straight from the chain</sub></td>
+    <td width="16%"><img src="docs/screenshots/mobile.png" alt="Clarity on mobile"><br><sub>Mobile</sub></td>
+  </tr>
+</table>
 
 - **A real Gno realm** — all money logic lives on-chain in ~300 lines of readable Gno, plus a pure math package.
 - **Simple, auditable pricing** — pool-share (parimutuel). No curve, no fees, no admin.
 - **A refund guarantee** — unresolved markets void themselves and return every stake.
 - **A companion frontend** — Next.js (App Router, Server Components first), mobile-first, dark/light, obsessive about loading / empty / error / success states.
 - **Gnoweb rendering** — the realm also renders the markets list, each market, and each user's positions as Markdown.
-
-<p align="center">
-  <img src="docs/screenshots/home.png" alt="Clarity home page" width="100%">
-</p>
 
 ```
 Network : Onyx testnet (chain id onyx-1)
@@ -356,24 +372,6 @@ Watch the walkthrough: **<https://youtu.be/wmCt3Zc7ea4>**
 [![Clarity demo video](https://img.youtube.com/vi/wmCt3Zc7ea4/maxresdefault.jpg)](https://youtu.be/wmCt3Zc7ea4)
 
 A shot-by-shot script for re-recording lives in [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md).
-
-## Screenshots
-
-<p align="center">
-  <img src="docs/screenshots/home.png" alt="Clarity home page with live markets" width="100%">
-</p>
-
-<table>
-  <tr>
-    <td width="50%"><img src="docs/screenshots/market.png" alt="Market page with odds chart and stake panel"><br><sub>A market: odds over time, rules, and the stake panel</sub></td>
-    <td width="50%"><img src="docs/screenshots/leaderboard.png" alt="Leaderboard of top traders and hottest markets"><br><sub>Leaderboard: top traders and hottest markets, read from the chain</sub></td>
-  </tr>
-</table>
-
-<p align="center">
-  <img src="docs/screenshots/mobile.png" alt="Clarity on mobile" width="300"><br>
-  <sub>Mobile layout</sub>
-</p>
 
 ## License
 
