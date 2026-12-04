@@ -6,6 +6,7 @@
 #   NS=g1... KEY=mykey ./scripts/demo-calls.sh resolve 1 yes
 #   NS=g1... KEY=mykey ./scripts/demo-calls.sh claim 1
 #   NS=g1... KEY=mykey [KEY2=otherkey] ./scripts/demo-calls.sh seed
+#   NS=g1... KEY=mykey ./scripts/demo-calls.sh new "<question>" "<resolution criteria>" <category> <duration-seconds>
 set -euo pipefail
 NS="${NS:?set NS}"; KEY="${KEY:?set KEY}"
 CHAIN_ID="${CHAIN_ID:-onyx-1}"
@@ -81,5 +82,6 @@ case "${1:-}" in
   resolve) call Resolve "" "${2:?id}" "$([ "${3:?yes|no}" = yes ] && echo true || echo false)" ;;
   claim)   call Claim "" "${2:?id}" ;;
   seed)    seed ;;
-  *) echo "usage: create | seed | buy-yes <id> <gnot> | buy-no <id> <gnot> | resolve <id> yes|no | claim <id>"; exit 1 ;;
+  new)     create_market "${2:?question}" "${3:-}" "${4:-}" "" "${5:?duration-seconds}" ;;
+  *) echo "usage: create | seed | new <question> <criteria> <category> <seconds> | buy-yes <id> <gnot> | buy-no <id> <gnot> | resolve <id> yes|no | claim <id>"; exit 1 ;;
 esac
