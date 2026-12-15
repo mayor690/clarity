@@ -7,6 +7,7 @@ Deadline: **18 December 2026, 01:00 UTC**. Submit on DoraHacks.
 | Requirement | Status |
 |---|---|
 | Live deployment on Gno.land testnet, with link | Done: [realm on Onyx](https://onyx.testnets.gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity) |
+| Live deployment on Gno.land mainnet (required since 11 December), with link added to the top of the DoraHacks build Details | To do before 18 December 01:00 UTC |
 | Public code repository | Done: <https://github.com/mayor690/clarity> |
 | Genuine Gno component (realm or package) | Done: `gno/r/clarity` and `gno/p/odds` |
 | README that explains what it does and how to use it | Done: `README.md` |
@@ -18,7 +19,7 @@ Deadline: **18 December 2026, 01:00 UTC**. Submit on DoraHacks.
 
 1. Seed the app so it has real activity: `NS=<your g1 address> KEY=<key> KEY2=<second key> ./scripts/demo-calls.sh seed`
    - Needs two funded Onyx accounts (use the faucet). Each creation and stake costs a small network fee.
-   - The last seeded market ends in about 25 minutes and is left unresolved on purpose. It voids seven days after it ends, so you can show the refund guarantee before the deadline.
+   - A void demo market now exists already (testnet market #4), so there is no need to create another: a new one could not turn void before the deadline.
 2. Run `make test-odds` and `make test-realm` and paste the passing output into the README if you like.
 3. Do one full flow with Adena on the live site: create, stake from two accounts, resolve, claim.
 4. Add the demo link (<https://youtu.be/wmCt3Zc7ea4>) to the DoraHacks submission page. It is already in the README.
@@ -44,3 +45,9 @@ Clarity is a binary prediction market on Gno.land that does one thing: make the 
 ## After the hackathon (retention prize)
 
 Winners earn more by staying live on mainnet with real usage (unique addresses, transactions that call the realm directly, monthly active users, monthly releases, public updates). Suggested first steps: resolver reputation, a dispute window, and a mainnet deployment after an independent review.
+
+## Docs for judges
+
+- [`docs/TEST_PLAN.md`](TEST_PLAN.md): the two-wallet wallet test (stake, resolve, claim, refund, Claim all).
+- [`docs/REALM_SPEC.md`](REALM_SPEC.md): the v2 realm design (dispute window, resolver reputation, all-time trader stats).
+- [`docs/MARKETS.md`](MARKETS.md): the market creation sheet.

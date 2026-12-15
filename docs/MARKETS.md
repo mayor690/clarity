@@ -1,5 +1,7 @@
 # Markets to create with Adena
 
+> Updated 15 December 2026. On mainnet every market and stake uses real GNOT, so create only the few you need there. The testnet realm is the place for demos.
+
 Open the site, connect Adena (Onyx testnet), go to **Create**, and fill the form with the values below. Copy and paste each field exactly.
 
 ## How the form fields work
@@ -15,16 +17,9 @@ Open the site, connect Adena (Onyx testnet), go to **Create**, and fill the form
 
 Every create costs a small network fee, and your wallet asks you to approve it. Once a market exists it cannot be edited or deleted, so read each one before approving.
 
-## 1. Void demo (do this first, today)
+## 1. Void demo (already live, skip)
 
-Trading must stay open at least 10 minutes. Set the end time to about **15 minutes from now**, create it, then stake on both sides before it closes. Do not resolve it. After the 7-day grace period it voids, so you can demo a real refund before the deadline (around 11 December).
-
-- **Question:** Void demo: will this market ever be resolved?
-- **Description:** Left unresolved on purpose. Seven days after trading ends it becomes void and every stake can be refunded in full.
-- **Category:** demo
-- **Trading ends:** about 15 minutes from now
-- **Resolver:** (blank)
-- **Creator note:** Refund guarantee demo. Please do not resolve.
+Market #4 on the testnet realm already became void after its resolver never recorded an outcome, so the refund flow can be shown for real. A new void demo could not turn void before the 18 December deadline (it needs 7 days after trading ends), so do not create another one for the submission.
 
 ## 2. Will a prediction market win Gnome Tavern?
 
@@ -46,8 +41,8 @@ Trading must stay open at least 10 minutes. Set the end time to about **15 minut
 
 ## 4. Ethereum year-end
 
-- **Question:** Will Ethereum close higher on 31 December 2026 than on 4 December 2026?
-- **Description:** Resolves Yes if the ETH/USD daily close on Coinbase on 31 December 2026 (UTC) is higher than its daily close on 4 December 2026. Resolves No if it is equal or lower.
+- **Question:** Will Ethereum close higher on 31 December 2026 than on 15 December 2026?
+- **Description:** Resolves Yes if the ETH/USD daily close on Coinbase on 31 December 2026 (UTC) is higher than its daily close on 15 December 2026. Resolves No if it is equal or lower.
 - **Category:** crypto
 - **Trading ends:** 31 December 2026, 23:59 UTC
 - **Resolver:** (blank)
@@ -55,26 +50,26 @@ Trading must stay open at least 10 minutes. Set the end time to about **15 minut
 
 ## 5. Clarity community goal
 
-- **Question:** Will Clarity reach 50 unique traders by 17 December?
-- **Description:** Resolves Yes if at least 50 distinct addresses have staked in any Clarity market by 17 December 2026, counted from on-chain Buy events. Resolves No otherwise.
+- **Question:** Will Clarity reach 25 unique traders by 31 December?
+- **Description:** Resolves Yes if at least 25 distinct addresses have staked in any Clarity market by 31 December 2026, counted from on-chain Buy events. Resolves No otherwise.
 - **Category:** clarity
-- **Trading ends:** 17 December 2026, 20:00 UTC
+- **Trading ends:** 31 December 2026, 20:00 UTC
 - **Resolver:** (blank)
 - **Creator note:** Share the link and help it happen.
 
-## 6. Gnome Tavern submissions
+## 6. Gnome Tavern builds
 
-- **Question:** Will Gnome Tavern get more than 50 submissions on DoraHacks?
-- **Description:** Resolves Yes if the DoraHacks page for Gnome Tavern shows more than 50 submitted projects when submissions close. Resolves No otherwise.
+- **Question:** Will Gnome Tavern end with more than 600 builds on DoraHacks?
+- **Description:** Resolves Yes if the DoraHacks page for Gnome Tavern shows more than 600 builds when submissions close. Resolves No otherwise. For reference, public hackathon stats showed 512 builds on 11 December 2026.
 - **Category:** gno
 - **Trading ends:** 18 December 2026, 01:00 UTC
 - **Resolver:** (blank)
-- **Creator note:** Counted from the public DoraHacks project list at close.
+- **Creator note:** Counted from the public DoraHacks project list at close. Create this one first, because it closes soon.
 
 ## 7. Bitcoin year-end
 
-- **Question:** Will Bitcoin close above $100,000 on 31 December 2026?
-- **Description:** Resolves Yes if the BTC/USD daily close on Coinbase on 31 December 2026 (UTC) is above 100,000. Resolves No otherwise.
+- **Question:** Will Bitcoin close higher on 31 December 2026 than on 15 December 2026?
+- **Description:** Resolves Yes if the BTC/USD daily close on Coinbase on 31 December 2026 (UTC) is higher than its daily close on 15 December 2026. Resolves No if it is equal or lower.
 - **Category:** crypto
 - **Trading ends:** 31 December 2026, 23:59 UTC
 - **Resolver:** (blank)

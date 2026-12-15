@@ -41,6 +41,22 @@ Faucet  : https://onyx.testnets.gno.land/faucet
 
 > **Status: live on Onyx testnet.** The realm is deployed at [`gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity`](https://onyx.testnets.gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity) and the app is live at **<https://clarity-pred.vercel.app>**. See the [deployment record](#testnet-deployment-record). Every chain-specific call is isolated in one file (`gno/r/clarity/env.gno`), so any change in Gno's stdlib is a few-line fix.
 
+## Try it in two minutes
+
+- **See the refund guarantee for real:** [market #4](https://clarity-pred.vercel.app/markets/4) was never resolved, so it became void and every stake is refundable.
+- **Browse the community view:** the [leaderboard](https://clarity-pred.vercel.app/leaderboard) and the activity strip on the [home page](https://clarity-pred.vercel.app) are computed from on-chain data.
+- **Open any market** to see the rules card, the odds chart, the lifecycle timeline and the stake panel with its payout preview.
+
+## Documentation
+
+| Doc | What it covers |
+|---|---|
+| [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md) | Two-wallet test of stake, resolve, claim, refund and Claim all |
+| [`docs/REALM_SPEC.md`](docs/REALM_SPEC.md) | Design for v2: dispute window, resolver reputation, all-time trader stats |
+| [`docs/MARKETS.md`](docs/MARKETS.md) | Market creation sheet for the Create form |
+| [`docs/SUBMISSION.md`](docs/SUBMISSION.md) | Hackathon checklist and project description |
+| [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) | Shot-by-shot demo script |
+
 ---
 
 ## Table of contents
@@ -328,7 +344,7 @@ The realm imports `gno.land/p/<NS>/odds`. If your `gno` version can't resolve th
 
 Realm tests cover: input validation · pool/odds updates · stake minimum, post-end and unknown-market rejection · resolver access control and designated resolvers · single resolution · pro-rata payouts and double-claim rejection · void refunds · "nobody backed the winner" refunds · JSON/Render smoke checks. A test-only `clockOffset` fast-forwards time; it has no production setter.
 
-Frontend: `pnpm typecheck` and `pnpm build`.
+Frontend: `pnpm typecheck`, `pnpm build` and `pnpm test` (unit tests for payout, odds, lifecycle and history logic; they run on Bun).
 
 ## Frontend design notes
 

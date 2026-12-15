@@ -52,10 +52,27 @@ export function PortfolioView() {
     try {
       await wallet.callMany(ids.map((id) => ({ fn: "Claim", args: [String(id)] })));
       toast.push({ tone: "success", title: `Claimed from ${ids.length} markets`, description: `${formatGnot(total)} GNOT is on its way, in one signature.` });
-      setTimeout(() => void load(), 1500);
     } catch (e) {
-      toast.push({ tone: "error", title: "Couldn’t claim everything", description: e instanceof Error ? e.message : undefined });
-    } finally { setClaimingAll(false); }
+      const msg = e instanceof Error ? e.message : "";
+      // A cancelled signature is an answer, not a failure: stop. Anything else (for example a wallet that refuses
+      // multi-message transactions) falls back to one claim at a time so the user is never stuck.
+      if (/cancel/i.test(msg)) {
+        toast.push({ tone: "error", title: "Claim cancelled", description: msg });
+        setClaimingAll(false);
+        return;
+      }
+      toast.push({ tone: "info", title: "Claiming one market at a time", description: "Your wallet will ask you to confirm each claim." });
+      let done = 0;
+      try {
+        for (const id of ids) { await wallet.call("Claim", [String(id)]); done += 1; }
+        toast.push({ tone: "success", title: `Claimed from ${done} markets` });
+      } catch (err) {
+        toast.push({ tone: "error", title: `Claimed ${done} of ${ids.length}`, description: err instanceof Error ? err.message : undefined });
+      }
+    } finally {
+      setClaimingAll(false);
+      setTimeout(() => void load(), 1500);
+    }
   }
 
   if (wallet.status === "checking") return <ListSkeleton />;
