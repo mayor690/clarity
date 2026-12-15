@@ -20,7 +20,7 @@ import (
 
 	"gno.land/p/nt/avl/v0"
 
-	"gno.land/p/YOUR_NS/odds"
+	"gno.land/p/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/odds"
 )
 
 const (
