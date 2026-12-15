@@ -51,6 +51,7 @@ Faucet  : https://onyx.testnets.gno.land/faucet
 
 | Doc | What it covers |
 |---|---|
+| [`docs/MAINNET_DEPLOY.md`](docs/MAINNET_DEPLOY.md) | Step-by-step mainnet deployment (dry run, deploy, verify, DoraHacks update) |
 | [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md) | Two-wallet test of stake, resolve, claim, refund and Claim all |
 | [`docs/REALM_SPEC.md`](docs/REALM_SPEC.md) | Design for v2: dispute window, resolver reputation, all-time trader stats |
 | [`docs/MARKETS.md`](docs/MARKETS.md) | Market creation sheet for the Create form |
@@ -305,9 +306,9 @@ Requirements: Node 20+, pnpm, and the [Adena](https://www.adena.app/) browser wa
 |---|---|---|
 | `GNO_RPC_URL` | **server-only** | Node RPC used by Server Components and API routes |
 | `NEXT_PUBLIC_REALM_PATH` | public | Realm package path |
-| `NEXT_PUBLIC_CHAIN_ID` | public | Display only (`onyx-1`) |
+| `NEXT_PUBLIC_CHAIN_ID` | public | Selects the network: `onyx-1` (testnet, default) or `gnoland-1` (mainnet). RPC, gnoweb, labels and the faucet follow from it |
 | `NEXT_PUBLIC_GNOWEB_URL` / `NEXT_PUBLIC_FAUCET_URL` | public | Links |
-| `NEXT_PUBLIC_GAS_FEE` / `NEXT_PUBLIC_GAS_WANTED` | public | Wallet tx limits (ugnot) |
+| `NEXT_PUBLIC_GAS_FEE` / `NEXT_PUBLIC_GAS_WANTED` | public | Wallet tx limits: fee in ugnot (default 30000) and gas (default 15000000). The fee is charged in full, so keep it near the minimum price |
 | `NEXT_PUBLIC_SITE_URL` | public, optional | Public origin for share cards (defaults to the Vercel production URL) |
 | `NEXT_PUBLIC_WALLET_RPC_URL` / `NEXT_PUBLIC_CHAIN_NAME` | public, optional | Used to add Onyx to Adena when the wallet is on another network |
 

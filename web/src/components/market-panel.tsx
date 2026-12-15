@@ -7,7 +7,7 @@ import type { Market, Position, Side } from "@/lib/types";
 import { deriveState, estimatePayout, oddsAfter } from "@/lib/odds";
 import { formatDateTime, formatGnot, formatPct, formatRemaining, parseGnot } from "@/lib/format";
 import { LIMITS } from "@/lib/limits";
-import { FAUCET_URL } from "@/lib/config";
+import { FAUCET_URL, IS_MAINNET } from "@/lib/config";
 import { useWallet, friendlyError } from "@/components/wallet-provider";
 import { Burst } from "@/components/burst";
 import { OddsBar } from "@/components/odds-bar";
@@ -144,7 +144,11 @@ function TradePanel({ market, onDone }: { market: Market; onDone: () => void }) 
           <ConnectPrompt />
         )}
       </div>
-      <p className="mt-3 text-center text-xs text-faint">Need testnet GNOT? <a href={FAUCET_URL} target="_blank" rel="noreferrer" className="text-accent hover:underline">Use the faucet</a></p>
+      {IS_MAINNET ? (
+        <p className="mt-3 rounded-xl bg-warn/10 px-3 py-2 text-center text-xs text-warn">Mainnet: stakes use real GNOT. If a market is never resolved, every stake is refundable after 7 days.</p>
+      ) : (
+        FAUCET_URL && <p className="mt-3 text-center text-xs text-faint">Need testnet GNOT? <a href={FAUCET_URL} target="_blank" rel="noreferrer" className="text-accent hover:underline">Use the faucet</a></p>
+      )}
     </Card>
   );
 }

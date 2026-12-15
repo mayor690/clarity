@@ -1,9 +1,9 @@
 import "server-only";
-import { REALM_PATH } from "./config";
+import { IS_MAINNET, REALM_PATH } from "./config";
 import type { Market, MarketList, PortfolioItem, Position, Stats, Trade } from "./types";
 
 /** RPC endpoint is server-only: the browser never talks to the node directly. */
-const RPC_URL = process.env.GNO_RPC_URL ?? "https://rpc.onyx.testnets.gno.land:443";
+const RPC_URL = process.env.GNO_RPC_URL ?? (IS_MAINNET ? "https://rpc.gno.land:443" : "https://rpc.onyx.testnets.gno.land:443");
 
 export class GnoError extends Error {
   constructor(message: string, options?: { cause?: unknown }) {

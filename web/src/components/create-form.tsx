@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Eye } from "lucide-react";
 import type { Market } from "@/lib/types";
 import { LIMITS } from "@/lib/limits";
+import { IS_MAINNET } from "@/lib/config";
 import { useWallet } from "@/components/wallet-provider";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
@@ -117,6 +118,8 @@ export function CreateForm() {
           </Field>
           <p className="rounded-xl bg-elevated p-3 text-xs text-subtle">The resolver alone decides the outcome. If they never do, every stake becomes refundable 7 days after trading ends.</p>
         </Card>
+
+        {IS_MAINNET && <p className="rounded-xl bg-warn/10 px-4 py-3 text-sm text-warn">Mainnet: opening a market uses real GNOT for the network fee and a small storage deposit. Markets cannot be edited or deleted.</p>}
 
         {wallet.status === "connected" ? (
           <Button type="submit" size="lg" className="w-full sm:w-auto" loading={busy}>{busy ? "Confirm in your wallet…" : "Open this market"}</Button>

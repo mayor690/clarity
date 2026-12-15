@@ -6,6 +6,7 @@ import { useWallet } from "@/components/wallet-provider";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { shortAddr } from "@/lib/format";
+import { NETWORK_LABEL } from "@/lib/config";
 
 export function ConnectButton() {
   const { status, address, wrongNetwork, switchNetwork, connect, disconnect } = useWallet();
@@ -24,7 +25,7 @@ export function ConnectButton() {
       <div className="flex items-center gap-2">
         {wrongNetwork && (
           <Button variant="secondary" size="sm" onClick={() => switchNetwork().catch((e: unknown) => toast.push({ tone: "error", title: "Wrong network", description: e instanceof Error ? e.message : undefined }))}>
-            <TriangleAlert className="size-4 text-warn" aria-hidden /> Switch to Onyx
+            <TriangleAlert className="size-4 text-warn" aria-hidden /> Switch to {NETWORK_LABEL}
           </Button>
         )}
         <div className="relative">
