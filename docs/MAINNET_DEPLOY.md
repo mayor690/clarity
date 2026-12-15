@@ -1,91 +1,78 @@
 # Deploy Clarity to Gno.land mainnet
 
-> **Mainnet uses real GNOT and cannot be undone.** A package path is permanent. You run every command yourself, on your own machine. Check each address and path before you confirm.
+> **Warning: Transactions on mainnet involve real funds and, once submitted, are irreversible.** Package paths are permanent. You run these commands yourself, outside Arc Studio, and you are responsible for them.
 
-Network: **mainnet**, chain ID `gnoland-1`, RPC `https://rpc.gno.land:443`, web viewer `https://gno.land`.
-Your address (and namespace): `g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf`.
+| | |
+|---|---|
+| Chain / RPC | `gnoland-1` / `https://rpc.gno.land:443` |
+| Namespace (your address) | `g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf` |
+| Packages | `gno.land/p/<NS>/odds`, then `gno.land/r/<NS>/clarity` |
+| Default cost | fee `30000ugnot` (spent) plus a locked storage deposit (100 ugnot per byte; the script prints the exact figure) |
 
-The realm will live at `gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity`, the same path as on the testnet. Only the address that owns the namespace can deploy there, so you must use the **same key** that deployed on testnet.
-
-## Before you start
-
-- [ ] The Gno tools (`gno`, `gnokey`) are installed. Same ones you used on testnet.
-- [ ] `gnokey list` shows your key with the address above.
-- [ ] The address holds GNOT on mainnet (you said 50). The deploy costs a small gas fee plus a **storage deposit** that is locked (100 ugnot per byte stored). Expect a few GNOT in total; the script prints the exact amount before it sends anything.
+Use the **same key** that deployed on testnet. Only the owner of the namespace can deploy under it.
 
 ## Steps
 
-**1. Get the latest code**
 ```bash
-git clone https://github.com/mayor690/clarity   # skip if you already have it
-cd clarity
-git pull origin main
-```
+# 1. Latest code
+git pull origin main && cd clarity     # or: cd into your clone of github.com/mayor690/clarity
 
-**2. Check your key and balance**
-```bash
+# 2. Key and balance
 gnokey list
 gnokey query bank/balances/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf -remote https://rpc.gno.land:443
-```
-You should see your key name and a balance of about 50000000ugnot (50 GNOT).
 
-**3. Rehearse (sends nothing)**
-Replace `<keyname>` with the key name from `gnokey list`.
+# 3. Dry run: simulates, prints the cost, broadcasts nothing
+export NS=g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf
+DRY_RUN=1 ./scripts/deploy-mainnet.sh <keyname>
+
+# 4. Deploy for real (odds first, waits for GPAS, then the realm)
+./scripts/deploy-mainnet.sh <keyname>
+```
+
+In step 4 the script stops before each package and asks you to **type the exact package path**. Anything else cancels and sends nothing. After the odds package it waits until GPAS has enabled it (check https://gpas.gno.land), then deploys the realm.
+
+## Options
+
+| Variable | Meaning |
+|---|---|
+| `DRY_RUN=1` | Simulate only. Nothing is broadcast. |
+| `ONLY=odds` or `ONLY=realm` | Deploy just one package. Use `ONLY=realm` if odds is already live. |
+| `GAS_FEE` | Default `30000ugnot`. |
+| `GAS_WANTED` | Default `25000000`. The fee divided by this must reach the network price (1 ugnot per 1000 gas at the floor). |
+| `MAX_DEPOSIT` | Cap on the locked deposit. Default: 120% of the simulated deposit. |
+| `GPAS_WAIT_SECONDS` | How long to wait for GPAS. Default `900`. |
+
+If the simulation shows the gas or fee is too low, the script stops and prints the exact values to re-run with. It never sends a transaction it expects to fail.
+
+## Verify
+
 ```bash
-DRY_RUN=1 NS=g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf ./scripts/deploy-mainnet.sh <keyname>
+gnokey query vm/qeval   -remote https://rpc.gno.land:443 -data "gno.land/r/$NS/clarity.StatsJSON()"
+gnokey query vm/qrender -remote https://rpc.gno.land:443 -data "gno.land/r/$NS/clarity:"
+REMOTE=https://rpc.gno.land:443 ./scripts/smoke.sh
 ```
-It checks the key and balance, runs the tests, simulates the deploy and prints the cost. Read the numbers.
+Open https://gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity and check https://gpas.gno.land shows the realm enabled.
 
-**4. Deploy for real**
-```bash
-NS=g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf ./scripts/deploy-mainnet.sh <keyname>
-```
-- It deploys the math package first (`gno.land/p/…/odds`). Type the exact path it shows to confirm, then enter your key password.
-- It then waits until that package is enabled. Mainnet packages pass an automatic check (GPAS) first, which can take a few minutes. You can watch it at https://gpas.gno.land by searching the exact path.
-- It then deploys the realm (`gno.land/r/…/clarity`). Confirm the same way.
+## Tell DoraHacks (before 18 December 2026, 01:00 UTC)
 
-**5. Check it**
-- Open https://gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity. You should see the markets page (empty at first).
-- From the terminal:
-  ```bash
-  REMOTE=https://rpc.gno.land:443 NS=g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf ./scripts/smoke.sh
-  ```
-- If it says "not found", wait a minute and check https://gpas.gno.land for the status.
+My BUIDLs > your build > Edit > Details. Put these two lines at the very top and save:
 
-**6. Tell DoraHacks (required before 18 December 2026, 01:00 UTC)**
-My BUIDLs > your Gnome Tavern build > Edit > Details. Add these two lines at the **very top**, then save:
 ```
 Mainnet deployment link: https://gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity
 Mainnet realm or package path: gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity
 ```
 
-## Optional: point the live app at mainnet
+## Optional: point the web app at mainnet
 
-The app reads its network from one setting. In Vercel, Settings > Environment Variables, add:
+Set `NEXT_PUBLIC_CHAIN_ID=gnoland-1` in your host (for example Vercel) and redeploy. The header, footer and wallet prompts switch to mainnet and warn that stakes use real GNOT. Mainnet starts empty, so create only a few markets and stake small amounts.
 
-| Name | Value |
+## If it fails
+
+| Message | What to do |
 |---|---|
-| `NEXT_PUBLIC_CHAIN_ID` | `gnoland-1` |
-
-Leave `NEXT_PUBLIC_REALM_PATH` as it is (the path is the same on both networks), then redeploy. The app switches to mainnet: the header shows "Mainnet", the faucet text goes away, and stake and create screens warn that real GNOT is used. The testnet markets will not appear, because they live on the testnet.
-
-Transaction fees in the app are now small by default (about 0.03 GNOT each) instead of the earlier 1 GNOT per transaction. If a transaction ever fails with "insufficient fees", set `NEXT_PUBLIC_GAS_FEE` higher (for example `60000`).
-
-Mainnet starts empty. Every market and stake costs real GNOT, so create only a few, and stake small amounts from two wallets so the realm shows real activity. Stakes are refundable if a market is never resolved.
-
-## If something goes wrong
-
-| Message or symptom | What it means and what to do |
-|---|---|
-| `insufficient fees` | The network gas price rose. Run the script again; it re-simulates and recalculates. |
-| `not enough deposit` | The storage deposit cap was too low. Run again; the script re-simulates and caps at 120% of the new estimate. |
-| The realm step says the package `odds` is not found | The math package is not enabled yet. Wait for it at https://gpas.gno.land, then run the script again. If the odds package is already live, deploy only the realm (see below). |
-| `Key '…' is …, but NS is …` | The key you named is not the namespace owner. Use the key whose address is `g10wnkk4…echf`. |
-| "package already exists" | That path is already deployed. Paths are permanent. Do not deploy again; move on to step 5. |
-| Anything else | Ask in the #gnome-tavern-hackathon channel on the Gno.land Discord and send me the exact message. |
-
-**Deploying only the realm** (if the odds package is already live): add `ONLY=realm` in front, for example `ONLY=realm NS=g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf ./scripts/deploy-mainnet.sh <keyname>`.
-
-## After mainnet
-
-Tell me when it is live and I will add the mainnet row to the README's deployment record and the submission checklist.
+| `Key '...' is ..., but NS is ...` | Use the key whose address is the namespace. |
+| `Configured GAS_WANTED ... is below` or `GAS_FEE ... is below` | Re-run with the values the script prints. |
+| `Balance ... is too low` | Fund the address, or deploy one package at a time with `ONLY=`. |
+| Realm step cannot find odds | Odds is not enabled yet. Wait on https://gpas.gno.land, then run with `ONLY=realm`. |
+| `Already deployed ... Skipping` | That path exists. Paths are permanent, so move on to verifying. |
+| Anything else | Ask in the #gnome-tavern-hackathon channel on the Gno.land Discord and send the exact message. |

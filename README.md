@@ -51,7 +51,7 @@ Faucet  : https://onyx.testnets.gno.land/faucet
 
 | Doc | What it covers |
 |---|---|
-| [`docs/MAINNET_DEPLOY.md`](docs/MAINNET_DEPLOY.md) | Step-by-step mainnet deployment (dry run, deploy, verify, DoraHacks update) |
+| [`docs/MAINNET_DEPLOY.md`](docs/MAINNET_DEPLOY.md) | Mainnet deployment with `scripts/deploy-mainnet.sh` (dry run, deploy, verify, DoraHacks update) |
 | [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md) | Two-wallet test of stake, resolve, claim, refund and Claim all |
 | [`docs/REALM_SPEC.md`](docs/REALM_SPEC.md) | Design for v2: dispute window, resolver reputation, all-time trader stats |
 | [`docs/MARKETS.md`](docs/MARKETS.md) | Market creation sheet for the Create form |
