@@ -6,7 +6,7 @@
 |---|---|
 | Chain / RPC | `gnoland-1` / `https://rpc.gno.land:443` |
 | Namespace (your address) | `g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf` |
-| Packages | `gno.land/p/<NS>/odds`, then `gno.land/r/<NS>/clarity` |
+| Packages | `gno.land/p/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/odds`, then `gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity` |
 | Default cost | fee `30000ugnot` (spent) plus a locked storage deposit (100 ugnot per byte; the script prints the exact figure) |
 
 Use the **same key** that deployed on testnet. Only the owner of the namespace can deploy under it.

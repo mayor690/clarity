@@ -120,7 +120,7 @@ clarity/
 └── README.md
 ```
 
-The sources use the placeholder namespace `YOUR_NS` (two files already carry the deployed address). On Gno.land your own `g1…` address is a valid namespace and needs no registration; `scripts/build-gno.sh` substitutes it for you.
+The deployed namespace is `g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf`, and `gno/r/clarity/clarity.gno` and its `gnomod.toml` carry it. Two files still use the placeholder `YOUR_NS` (`gno/r/clarity/render.gno` and `gno/p/odds/gnomod.toml`); `scripts/build-gno.sh` substitutes it before every deploy, so the result is identical. On Gno.land your own `g1…` address is a valid namespace and needs no registration.
 
 ## Architecture
 
@@ -243,32 +243,32 @@ Edge cases, all covered by tests:
    ```bash
    gnokey add mykey                 # note the g1… address: this is your namespace
    # then request testnet GNOT at https://onyx.testnets.gno.land/faucet
-   gnokey query bank/balances/<g1…> -remote https://rpc.onyx.testnets.gno.land:443
+   gnokey query bank/balances/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf -remote https://rpc.onyx.testnets.gno.land:443
    ```
 3. If a deploy fails with *"has not signed the required CLA"*, sign once at `r/sys/cla` on the network and retry.
 
 ### Deploy
 
 ```bash
-NS=g1youraddress ./scripts/deploy.sh mykey
+NS=g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf ./scripts/deploy.sh mykey
 ```
 
-This substitutes your namespace, runs the odds tests, then deploys `gno.land/p/<NS>/odds` followed by `gno.land/r/<NS>/clarity` with `gnokey maketx addpkg`.
+This substitutes your namespace, runs the odds tests, then deploys `gno.land/p/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/odds` followed by `gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity` with `gnokey maketx addpkg`.
 
 Overrides: `CHAIN_ID`, `REMOTE`, `GAS_FEE`, `GAS_WANTED`, and `EXTRA_FLAGS` (e.g. a storage-deposit flag if your `gnokey` version requires one — run `gnokey maketx addpkg --help`).
 
 ### Verify
 
 ```bash
-NS=g1youraddress ./scripts/smoke.sh        # read-only checks
+NS=g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf ./scripts/smoke.sh        # read-only checks
 ```
 
-Browse it at `https://onyx.testnets.gno.land/r/<NS>/clarity`.
+Browse it at `https://onyx.testnets.gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity`.
 
 ### Scripted happy path (also great for the demo)
 
 ```bash
-export NS=g1youraddress KEY=mykey
+export NS=g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf KEY=mykey
 ./scripts/demo-calls.sh seed                   # 5 realistic markets (add KEY2=<other key> for opposing trades)
 ./scripts/demo-calls.sh create                 # 15-minute market
 ./scripts/demo-calls.sh buy-yes 1 5            # 5 GNOT on Yes
@@ -298,7 +298,7 @@ KEY=otherkey ./scripts/demo-calls.sh buy-no 1 2
 | Pure package | `gno.land/p/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/odds` |
 | gnoweb | <https://onyx.testnets.gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity> |
 
-The namespace is the deployer's address, `g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf`. Two source files already carry it; the others use the placeholder `YOUR_NS`, which `scripts/build-gno.sh` substitutes before every deploy.
+The namespace is the deployer's address, `g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf`. Two source files still use the placeholder `YOUR_NS`, which `scripts/build-gno.sh` substitutes before every deploy.
 
 Check mainnet yourself, read-only:
 
@@ -364,7 +364,7 @@ make test-odds      # pure package — self-contained
 make test-realm     # realm tests
 ```
 
-The realm imports `gno.land/p/<NS>/odds`. If your `gno` version can't resolve that import locally, deploy `odds` to your local `gnodev` first (or to Onyx), then re-run.
+The realm imports `gno.land/p/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/odds`. If your `gno` version can't resolve that import locally, deploy `odds` to your local `gnodev` first (or to Onyx), then re-run.
 
 Realm tests cover: input validation · pool/odds updates · stake minimum, post-end and unknown-market rejection · resolver access control and designated resolvers · single resolution · pro-rata payouts and double-claim rejection · void refunds · "nobody backed the winner" refunds · JSON/Render smoke checks. A test-only `clockOffset` fast-forwards time; it has no production setter.
 

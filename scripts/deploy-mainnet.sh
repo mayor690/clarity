@@ -6,7 +6,7 @@
 #   - you must type the exact package path to confirm each deployment
 #   - deploys the odds package first, then waits for GPAS to enable it before the realm
 #
-#   NS=g1youraddress ./scripts/deploy-mainnet.sh <gnokey-key-name>
+#   NS=g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf ./scripts/deploy-mainnet.sh <gnokey-key-name>
 #
 # Optional environment:
 #   DRY_RUN=1          simulate only: check everything, print costs, broadcast nothing

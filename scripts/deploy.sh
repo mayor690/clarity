@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Deploys the Clarity pure package and realm to Gno.land (Onyx testnet by default).
 #
-#   NS=g1youraddress ./scripts/deploy.sh <gnokey-key-name>
+#   NS=g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf ./scripts/deploy.sh <gnokey-key-name>
 #
 # Optional environment:
 #   CHAIN_ID    default onyx-1

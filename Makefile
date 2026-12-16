@@ -9,7 +9,7 @@ help:
 	@echo "make web-install      pnpm install in ./web"
 	@echo "make web-dev          start the frontend"
 	@echo "make web-build        production build of the frontend"
-	@echo "NS=g1... ./scripts/deploy.sh <key>   deploy to Onyx"
+	@echo "NS=g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf ./scripts/deploy.sh <key>   deploy to Onyx"
 
 gno-prepare:
 	./scripts/build-gno.sh $(NS) $(TMP)

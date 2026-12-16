@@ -26,7 +26,7 @@ Odds package (passed GPAS): `gno.land/p/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf
 
 ## Before you record and submit
 
-1. Seed the app so it has real activity: `NS=<your g1 address> KEY=<key> KEY2=<second key> ./scripts/demo-calls.sh seed`
+1. Seed the app so it has real activity: `NS=g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf KEY=<key> KEY2=<second key> ./scripts/demo-calls.sh seed`
    - Needs two funded Onyx accounts (use the faucet). Each creation and stake costs a small network fee.
    - A void demo market now exists already (testnet market #4), so there is no need to create another: a new one could not turn void before the deadline.
 2. Run `make test-odds` and `make test-realm` and paste the passing output into the README if you like.

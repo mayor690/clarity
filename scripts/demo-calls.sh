@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Scripted happy path for demos / manual verification using gnokey.
-#   NS=g1... KEY=mykey ./scripts/demo-calls.sh create
-#   NS=g1... KEY=mykey ./scripts/demo-calls.sh buy-yes 1 5
-#   NS=g1... KEY=mykey ./scripts/demo-calls.sh buy-no 1 2
-#   NS=g1... KEY=mykey ./scripts/demo-calls.sh resolve 1 yes
-#   NS=g1... KEY=mykey ./scripts/demo-calls.sh claim 1
-#   NS=g1... KEY=mykey [KEY2=otherkey] ./scripts/demo-calls.sh seed
-#   NS=g1... KEY=mykey ./scripts/demo-calls.sh new "<question>" "<resolution criteria>" <category> <duration-seconds>
+#   NS=g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf KEY=mykey ./scripts/demo-calls.sh create
+#   NS=g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf KEY=mykey ./scripts/demo-calls.sh buy-yes 1 5
+#   NS=g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf KEY=mykey ./scripts/demo-calls.sh buy-no 1 2
+#   NS=g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf KEY=mykey ./scripts/demo-calls.sh resolve 1 yes
+#   NS=g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf KEY=mykey ./scripts/demo-calls.sh claim 1
+#   NS=g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf KEY=mykey [KEY2=otherkey] ./scripts/demo-calls.sh seed
+#   NS=g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf KEY=mykey ./scripts/demo-calls.sh new "<question>" "<resolution criteria>" <category> <duration-seconds>
 set -euo pipefail
 NS="${NS:?set NS}"; KEY="${KEY:?set KEY}"
 CHAIN_ID="${CHAIN_ID:-onyx-1}"

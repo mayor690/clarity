@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Read-only smoke test against a deployed realm.
-#   NS=g1... ./scripts/smoke.sh
+#   NS=g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf ./scripts/smoke.sh
 set -euo pipefail
 NS="${NS:?set NS}"
 REMOTE="${REMOTE:-https://rpc.onyx.testnets.gno.land:443}"
