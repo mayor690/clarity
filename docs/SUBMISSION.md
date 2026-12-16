@@ -7,13 +7,22 @@ Deadline: **18 December 2026, 01:00 UTC**. Submit on DoraHacks.
 | Requirement | Status |
 |---|---|
 | Live deployment on Gno.land testnet, with link | Done: [realm on Onyx](https://onyx.testnets.gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity) |
-| Live deployment on Gno.land mainnet (required since 11 December), with link added to the top of the DoraHacks build Details | To do before 18 December 01:00 UTC |
+| Live deployment on Gno.land mainnet (required since 11 December), with link added to the top of the DoraHacks build Details | Deployed: [mainnet realm](https://gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity). Add the two lines below to the DoraHacks Details before 18 December 01:00 UTC |
 | Public code repository | Done: <https://github.com/mayor690/clarity> |
 | Genuine Gno component (realm or package) | Done: `gno/r/clarity` and `gno/p/odds` |
 | README that explains what it does and how to use it | Done: `README.md` |
 | Demo video | Done: <https://youtu.be/wmCt3Zc7ea4> |
 | Short project description | Below |
 | Name does not use the "Gno" prefix | Done: "Clarity" |
+
+## Mainnet lines for the top of the DoraHacks Details
+
+```
+Mainnet deployment link: https://gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity
+Mainnet realm or package path: gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity
+```
+
+Odds package (passed GPAS): `gno.land/p/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/odds`. GPAS: https://gpas.gno.land
 
 ## Before you record and submit
 

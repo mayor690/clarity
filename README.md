@@ -6,9 +6,15 @@ A premium, minimal Yes/No prediction market on <a href="https://gno.land">Gno.la
 <p align="center">
   <a href="https://clarity-pred.vercel.app"><b>Live app</b></a> ·
   <a href="https://youtu.be/wmCt3Zc7ea4"><b>Demo video</b></a> ·
-  <a href="https://onyx.testnets.gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity"><b>Realm on gnoweb</b></a> ·
-  <a href="#testnet-deployment-record"><b>Deployment record</b></a>
+  <a href="https://gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity"><b>Mainnet realm</b></a> ·
+  <a href="https://onyx.testnets.gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity"><b>Testnet realm</b></a> ·
+  <a href="#deployment-record"><b>Deployment record</b></a>
 </p>
+
+**Mainnet deployment link:** <https://gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity><br>
+**Mainnet realm or package path:** `gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity`<br>
+**Odds package (passed GPAS):** `gno.land/p/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/odds`<br>
+**GPAS:** <https://gpas.gno.land>
 
 <p align="center">
   <a href="https://youtu.be/wmCt3Zc7ea4"><img src="https://img.youtube.com/vi/wmCt3Zc7ea4/maxresdefault.jpg" alt="Watch the Clarity demo video" width="100%"></a><br>
@@ -39,11 +45,12 @@ RPC     : https://rpc.onyx.testnets.gno.land:443
 Faucet  : https://onyx.testnets.gno.land/faucet
 ```
 
-> **Status: live on Onyx testnet.** The realm is deployed at [`gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity`](https://onyx.testnets.gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity) and the app is live at **<https://clarity-pred.vercel.app>**. See the [deployment record](#testnet-deployment-record). Every chain-specific call is isolated in one file (`gno/r/clarity/env.gno`), so any change in Gno's stdlib is a few-line fix.
+> **Status: live on Gno.land mainnet and the Onyx testnet.** The realm is deployed on mainnet at [`gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity`](https://gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity) (chain `gnoland-1`), and the app is live at **<https://clarity-pred.vercel.app>**. The Onyx testnet deployment keeps the demo markets. See the [deployment record](#deployment-record). Every chain-specific call is isolated in one file (`gno/r/clarity/env.gno`), so any change in Gno's stdlib is a few-line fix.
 
 ## Try it in two minutes
 
-- **See the refund guarantee for real:** [market #4](https://clarity-pred.vercel.app/markets/4) was never resolved, so it became void and every stake is refundable.
+- **Open the live app** at <https://clarity-pred.vercel.app>. It reads the mainnet realm, so stakes use real GNOT: connect Adena, open a market (or create one) and start with a small stake.
+- **See the refund guarantee for real** on the testnet deployment: [market #4](https://onyx.testnets.gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity:market/4) was never resolved, so it became void and every stake is refundable.
 - **Browse the community view:** the [leaderboard](https://clarity-pred.vercel.app/leaderboard) and the activity strip on the [home page](https://clarity-pred.vercel.app) are computed from on-chain data.
 - **Open any market** to see the rules card, the odds chart, the lifecycle timeline and the stake panel with its payout preview.
 
@@ -113,7 +120,7 @@ clarity/
 └── README.md
 ```
 
-Everything under `gno/` uses the placeholder namespace `YOUR_NS`. On Gno.land your own `g1…` address is a valid namespace and needs no registration; `scripts/build-gno.sh` substitutes it for you.
+The sources use the placeholder namespace `YOUR_NS` (two files already carry the deployed address). On Gno.land your own `g1…` address is a valid namespace and needs no registration; `scripts/build-gno.sh` substitutes it for you.
 
 ## Architecture
 
@@ -225,7 +232,9 @@ Edge cases, all covered by tests:
 
 **Not mitigated (by design, documented in the UI):** a resolver can resolve dishonestly. Clarity makes the resolver visible *before* you stake and bounds the downside of absence — it does not claim to solve oracles. The resolver may also hold a position; this is visible on-chain.
 
-## Deploying to Onyx
+## Deploying to Onyx (testnet)
+
+> Deploying to mainnet? Use [`docs/MAINNET_DEPLOY.md`](docs/MAINNET_DEPLOY.md) and `scripts/deploy-mainnet.sh`. The steps below are for the Onyx testnet.
 
 ### Prerequisites
 
@@ -269,22 +278,36 @@ KEY=otherkey ./scripts/demo-calls.sh buy-no 1 2
 ./scripts/demo-calls.sh claim 1
 ```
 
-### Testnet deployment record
+### Deployment record
+
+**Gno.land mainnet** (chain `gnoland-1`, RPC `https://rpc.gno.land:443`)
 
 | Item | Value |
 |---|---|
-| Network | Onyx testnet, chain id `onyx-1` |
+| Mainnet deployment link | <https://gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity> |
+| Mainnet realm path | `gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity` |
+| Pure package | `gno.land/p/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/odds` (passed GPAS) |
+| GPAS status | <https://gpas.gno.land> |
+| Frontend | <https://clarity-pred.vercel.app> (set to mainnet with `NEXT_PUBLIC_CHAIN_ID=gnoland-1`) |
+
+**Onyx testnet** (chain `onyx-1`, RPC `https://rpc.onyx.testnets.gno.land:443`), kept for demos
+
+| Item | Value |
+|---|---|
 | Realm path | `gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity` |
 | Pure package | `gno.land/p/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/odds` |
 | gnoweb | <https://onyx.testnets.gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity> |
-| Frontend | <https://clarity-pred.vercel.app> |
-| Namespace | `g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf` (the deployer's address; sources in this repo use the placeholder `YOUR_NS`, which `scripts/build-gno.sh` substitutes) |
 
-Check it yourself, read-only:
+The namespace is the deployer's address, `g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf`. Two source files already carry it; the others use the placeholder `YOUR_NS`, which `scripts/build-gno.sh` substitutes before every deploy.
+
+Check mainnet yourself, read-only:
 
 ```bash
-NS=g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf ./scripts/smoke.sh
+gnokey query vm/qeval -remote https://rpc.gno.land:443 -data "gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity.StatsJSON()"
+REMOTE=https://rpc.gno.land:443 NS=g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf ./scripts/smoke.sh
 ```
+
+To deploy to mainnet yourself, follow [`docs/MAINNET_DEPLOY.md`](docs/MAINNET_DEPLOY.md).
 
 ## Running the frontend
 
