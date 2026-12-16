@@ -14,7 +14,7 @@ type Step = { Icon: typeof Wallet; title: string; body: string; link?: { href: s
 
 const STEPS: Step[] = [
   IS_MAINNET
-    ? { Icon: Wallet, title: "Connect Adena", body: "Install the Adena wallet and connect it. Clarity offers to switch Adena to Gno.land mainnet for you. Stakes use real GNOT, so start small." }
+    ? { Icon: Wallet, title: "Connect Adena", body: "Install the Adena wallet and connect it. In Adena, turn Testnet Mode off so Gno.land Mainnet is available; Clarity then switches to it for you. Stakes use real GNOT, so start small." }
     : { Icon: Wallet, title: "Connect Adena", body: `Install the Adena wallet and connect it. Clarity offers to add or switch to ${NETWORK_LABEL} for you. You can grab free test GNOT from the faucet.`, link: { href: FAUCET_URL, label: "Open the faucet" } },
   { Icon: Target, title: "Back a side", body: "Open any market, pick Yes or No and drag the slider. You see your payout and the new odds before you sign anything." },
   { Icon: Coins, title: "Collect your share", body: "Once the resolver records the outcome, winners claim their share of the whole pool. If nobody resolves within 7 days, every stake is refunded." },

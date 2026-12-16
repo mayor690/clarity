@@ -8,6 +8,7 @@ import { deriveState } from "@/lib/odds";
 import { formatGnot } from "@/lib/format";
 import { useWallet } from "@/components/wallet-provider";
 import { useToast } from "@/components/toast";
+import { WalletHint } from "@/components/wallet-notice";
 import { useNowSec } from "@/components/countdown";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -79,8 +80,8 @@ export function PortfolioView() {
   if (wallet.status !== "connected") {
     return (
       <EmptyState title="Connect your wallet" body="Your positions live on-chain. Connect Adena to see what you’ve staked and what you can claim."
-        action={<Button loading={wallet.status === "connecting"} onClick={() => wallet.connect().catch((e: unknown) => toast.push({ tone: "error", title: "Couldn’t connect", description: e instanceof Error ? e.message : undefined }))}>
-          <Wallet className="size-4" aria-hidden /> {wallet.status === "unavailable" ? "Install Adena" : "Connect wallet"}</Button>} />
+        action={<div className="flex flex-col items-center"><Button loading={wallet.status === "connecting"} onClick={() => wallet.connect().catch((e: unknown) => toast.push({ tone: "error", title: "Couldn’t connect", description: e instanceof Error ? e.message : undefined }))}>
+          <Wallet className="size-4" aria-hidden /> {wallet.status === "unavailable" ? "Adena not found: tap for help" : wallet.status === "connecting" ? "Approve in Adena" : "Connect wallet"}</Button><WalletHint /></div>} />
     );
   }
   if (error) return <ErrorState body={error} onRetry={() => void load()} />;

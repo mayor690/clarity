@@ -1,37 +1,35 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { CHAIN_ID, CHAIN_NAME, GAS_FEE, GAS_WANTED, REALM_PATH, WALLET_RPC_URL } from "@/lib/config";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { CHAIN_ID, CHAIN_NAME, GAS_FEE, GAS_WANTED, IS_MAINNET, REALM_PATH, WALLET_RPC_URL } from "@/lib/config";
+import {
+  AdenaError, classify, connectWallet, currentChain, describe, establish, isGood, readSession, sendTransaction, switchToChain, waitForAdena,
+  type AdenaApi, type ChainInfo,
+} from "@/lib/adena";
 
-interface AdenaResponse<T = unknown> {
-  code?: number;
-  status?: string;
-  message?: string;
-  data?: T;
-}
-interface AdenaApi {
-  AddEstablish(name: string): Promise<AdenaResponse>;
-  GetAccount(): Promise<AdenaResponse<{ address: string }>>;
-  GetNetwork(): Promise<AdenaResponse<{ chainId: string }>>;
-  SwitchNetwork(chainId: string): Promise<AdenaResponse>;
-  AddNetwork(network: { chainId: string; chainName: string; rpcUrl: string }): Promise<AdenaResponse>;
-  DoContract(req: { messages: unknown[]; gasFee: number; gasWanted: number; memo?: string }): Promise<AdenaResponse<{ hash?: string }>>;
-}
 declare global {
   interface Window { adena?: AdenaApi }
 }
 
 type WalletStatus = "checking" | "unavailable" | "disconnected" | "connecting" | "connected";
 
+export const NO_WALLET_HELP = "Adena was not found. On a computer, install the Adena extension and reload this page. On a phone, open this page inside the Adena app's browser.";
+
 interface WalletApi {
   status: WalletStatus;
   address: string | null;
-  /** True when the wallet is on a different chain than the realm. Cleared after a successful switch. */
+  /** The chain Adena is on right now (null when unknown). */
+  walletChain: string | null;
+  /** True when Adena is on a different chain than this app. */
   wrongNetwork: boolean;
-  /** Asks the wallet to switch to the realm's chain, adding it first if needed. */
+  /** The latest connection problem in plain words, or null. Cleared after a successful connect or switch. */
+  problem: string | null;
+  /** Moves Adena to this app's chain, approves the site there, and refreshes. Throws a readable error. */
   switchNetwork: () => Promise<void>;
   connect: () => Promise<void>;
   disconnect: () => void;
+  /** Re-reads the account and network from Adena without any pop-up. */
+  refresh: () => Promise<void>;
   /** Calls a realm function. `sendUgnot` attaches coins. Throws Error with a readable message. */
   call: (fn: string, args: string[], sendUgnot?: bigint) => Promise<{ hash?: string }>;
   /** Sends several realm calls in ONE wallet signature. Gas scales with the number of calls. */
@@ -40,6 +38,8 @@ interface WalletApi {
 
 const WalletContext = createContext<WalletApi | null>(null);
 const STORAGE_KEY = "clarity:wallet-connected";
+const SITE_NAME = "Clarity";
+const CHAIN: ChainInfo = { id: CHAIN_ID, name: CHAIN_NAME, rpcUrl: WALLET_RPC_URL, isMainnet: IS_MAINNET };
 
 export function useWallet(): WalletApi {
   const ctx = useContext(WalletContext);
@@ -47,96 +47,119 @@ export function useWallet(): WalletApi {
   return ctx;
 }
 
-function failed(res: AdenaResponse): boolean {
-  return res.status === "failure" || (typeof res.code === "number" && res.code !== 0);
-}
+const remember = (on: boolean) => { try { if (on) localStorage.setItem(STORAGE_KEY, "1"); else localStorage.removeItem(STORAGE_KEY); } catch { /* private mode */ } };
+const remembered = () => { try { return localStorage.getItem(STORAGE_KEY) === "1"; } catch { return false; } };
 
 export function WalletProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<WalletStatus>("checking");
   const [address, setAddress] = useState<string | null>(null);
-  const [wrongNetwork, setWrongNetwork] = useState(false);
+  const [walletChain, setWalletChain] = useState<string | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
+  const subscribed = useRef(false);
 
-  const readAccount = useCallback(async (): Promise<string | null> => {
-    const res = await window.adena?.GetAccount();
-    return res && !failed(res) && res.data?.address ? res.data.address : null;
+  /** Silent read: updates address and chain, and notices when the site is no longer approved. */
+  const refresh = useCallback(async () => {
+    const adena = window.adena;
+    if (!adena) return;
+    const r = await readSession(adena);
+    if ("session" in r) {
+      setAddress(r.session.address);
+      setWalletChain(r.session.chainId ?? (await currentChain(adena)));
+      setStatus("connected");
+    } else if (r.kind === "not-connected" || r.kind === "locked" || r.kind === "no-account") {
+      setAddress(null);
+      setWalletChain(null);
+      setStatus((s) => (s === "connected" ? "disconnected" : s));
+      if (r.kind === "locked") setProblem("Adena is locked. Unlock it, then click Connect.");
+    }
   }, []);
 
-  const isOnRealmChain = useCallback(async (): Promise<boolean> => {
+  // Detect the extension (it can inject a moment after the page loads), restore a prior session, and follow wallet changes.
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      const adena = await waitForAdena(() => window.adena, 1500);
+      if (cancelled) return;
+      if (!adena) { setStatus("unavailable"); return; }
+      if (!subscribed.current) {
+        subscribed.current = true;
+        // Newer Adena builds announce account and network changes. Older ones do not, so focus below is the fallback.
+        try { adena.On?.("changedAccount", () => { void refresh(); }); } catch { /* not supported */ }
+        try { adena.On?.("changedNetwork", () => { void refresh(); }); } catch { /* not supported */ }
+      }
+      if (remembered()) await refresh();
+      if (!cancelled) setStatus((s) => (s === "checking" ? "disconnected" : s));
+    })();
+    return () => { cancelled = true; };
+  }, [refresh]);
+
+  // Users change networks and accounts inside the extension: re-check whenever this tab regains focus.
+  useEffect(() => {
+    if (status !== "connected") return;
+    const onFocus = () => { void refresh(); };
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onFocus);
+    return () => { window.removeEventListener("focus", onFocus); document.removeEventListener("visibilitychange", onFocus); };
+  }, [status, refresh]);
+
+  const connect = useCallback(async () => {
+    const adena = await waitForAdena(() => window.adena, 1500);
+    if (!adena) { setStatus("unavailable"); setProblem(NO_WALLET_HELP); throw new Error(NO_WALLET_HELP); }
+    setStatus("connecting");
+    setProblem(null);
     try {
-      const res = await window.adena?.GetNetwork();
-      if (!res || failed(res) || !res.data?.chainId) return true; // can't tell: don't block
-      return res.data.chainId === CHAIN_ID;
-    } catch { return true; }
+      const session = await connectWallet(adena, SITE_NAME, CHAIN);
+      setAddress(session.address);
+      setWalletChain(session.chainId);
+      setStatus("connected");
+      remember(true);
+    } catch (e) {
+      const message = e instanceof Error ? e.message : "Connection failed.";
+      setProblem(message);
+      // Connected but on the wrong network: show the account and the switch button instead of looking disconnected.
+      if (e instanceof AdenaError && e.kind === "wrong-network") {
+        const r = await readSession(adena);
+        if ("session" in r) {
+          setAddress(r.session.address);
+          setWalletChain(r.session.chainId ?? (await currentChain(adena)));
+          setStatus("connected");
+          remember(true);
+          throw e;
+        }
+      }
+      setStatus("disconnected");
+      throw e instanceof Error ? e : new Error(message);
+    }
   }, []);
 
   const switchNetwork = useCallback(async () => {
     const adena = window.adena;
-    if (!adena) throw new Error("Adena wallet not found. Install the extension and reload.");
-    const first = await adena.SwitchNetwork(CHAIN_ID).catch(() => null);
-    if (!first || failed(first)) {
-      // Not in the wallet yet (or the switch was refused): offer to add it, then switch.
-      await adena.AddNetwork({ chainId: CHAIN_ID, chainName: CHAIN_NAME, rpcUrl: WALLET_RPC_URL }).catch(() => undefined);
-      await adena.SwitchNetwork(CHAIN_ID).catch(() => undefined);
-    }
-    const ok = await isOnRealmChain();
-    setWrongNetwork(!ok);
-    if (!ok) throw new Error(`Switch Adena to ${CHAIN_NAME} (${CHAIN_ID}) to continue.`);
-  }, [isOnRealmChain]);
-
-  // Re-check the chain whenever the tab regains focus (users switch networks inside the extension).
-  useEffect(() => {
-    if (status !== "connected") return;
-    const check = () => { void isOnRealmChain().then((ok) => setWrongNetwork(!ok)); };
-    check();
-    window.addEventListener("focus", check);
-    return () => window.removeEventListener("focus", check);
-  }, [status, isOnRealmChain]);
-
-  // Detect the extension (it may inject after first paint) and restore a prior session.
-  useEffect(() => {
-    let cancelled = false;
-    const timer = setTimeout(async () => {
-      if (cancelled) return;
-      if (!window.adena) return setStatus("unavailable");
-      if (localStorage.getItem(STORAGE_KEY) === "1") {
-        try {
-          const addr = await readAccount();
-          if (!cancelled && addr) { setAddress(addr); return setStatus("connected"); }
-        } catch { /* fall through to disconnected */ }
-      }
-      if (!cancelled) setStatus("disconnected");
-    }, 400);
-    return () => { cancelled = true; clearTimeout(timer); };
-  }, [readAccount]);
-
-  const connect = useCallback(async () => {
-    if (!window.adena) { setStatus("unavailable"); throw new Error("Adena wallet not found. Install the extension and reload."); }
-    setStatus("connecting");
+    if (!adena) { setProblem(NO_WALLET_HELP); throw new Error(NO_WALLET_HELP); }
     try {
-      // Establishing can "fail" when the site is already trusted; reading the account is the real check.
-      await window.adena.AddEstablish("Clarity").catch(() => undefined);
-      const addr = await readAccount();
-      if (!addr) throw new Error("Could not read your account. Unlock Adena and try again.");
-      setAddress(addr);
-      setStatus("connected");
-      localStorage.setItem(STORAGE_KEY, "1");
+      await switchToChain(adena, CHAIN);
+      await establish(adena, SITE_NAME, CHAIN); // approval is per chain
+      await refresh();
+      setProblem(null);
     } catch (e) {
-      setStatus("disconnected");
-      throw e instanceof Error ? e : new Error("Connection failed.");
+      const message = e instanceof Error ? e.message : "Could not switch network.";
+      setProblem(message);
+      await refresh();
+      throw e instanceof Error ? e : new Error(message);
     }
-  }, [readAccount]);
+  }, [refresh]);
 
   const disconnect = useCallback(() => {
-    localStorage.removeItem(STORAGE_KEY);
+    remember(false);
     setAddress(null);
-    setWrongNetwork(false);
+    setWalletChain(null);
+    setProblem(null);
     setStatus("disconnected");
   }, []);
 
   const send = useCallback(async (calls: { fn: string; args: string[]; sendUgnot?: bigint }[]) => {
-    if (!window.adena || !address) throw new Error("Connect your wallet first.");
-    if (!(await isOnRealmChain())) await switchNetwork();
-    const res = await window.adena.DoContract({
+    const adena = window.adena;
+    if (!adena || !address) throw new Error("Connect your wallet first.");
+    const res = await sendTransaction(adena, SITE_NAME, CHAIN, {
       messages: calls.map((c) => ({
         type: "/vm.m_call",
         value: {
@@ -150,14 +173,22 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       gasFee: GAS_FEE * calls.length,
       gasWanted: GAS_WANTED * calls.length,
     });
-    if (failed(res)) throw new Error(friendlyError(res.message));
+    const kind = classify(res);
+    if (!isGood(kind)) {
+      if (kind === "not-connected" || kind === "locked" || kind === "no-account") throw new Error(describe(kind, CHAIN, res));
+      throw new Error(friendlyError(res.message));
+    }
     return { hash: res.data?.hash };
-  }, [address, isOnRealmChain, switchNetwork]);
+  }, [address]);
 
   const call = useCallback<WalletApi["call"]>((fn, args, sendUgnot) => send([{ fn, args, sendUgnot }]), [send]);
   const callMany = useCallback<WalletApi["callMany"]>((calls) => send(calls), [send]);
 
-  const value = useMemo<WalletApi>(() => ({ status, address, wrongNetwork, switchNetwork, connect, disconnect, call, callMany }), [status, address, wrongNetwork, switchNetwork, connect, disconnect, call, callMany]);
+  const wrongNetwork = status === "connected" && walletChain !== null && walletChain !== CHAIN_ID;
+  const value = useMemo<WalletApi>(
+    () => ({ status, address, walletChain, wrongNetwork, problem, switchNetwork, connect, disconnect, refresh, call, callMany }),
+    [status, address, walletChain, wrongNetwork, problem, switchNetwork, connect, disconnect, refresh, call, callMany],
+  );
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }
 
@@ -165,6 +196,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 export function friendlyError(message?: string): string {
   const m = message ?? "";
   if (/reject|denied|cancel/i.test(m)) return "You cancelled the transaction in your wallet.";
+  if (/insufficient fees?/i.test(m)) return "The network fee was too low for current network demand. Try again, or raise NEXT_PUBLIC_GAS_FEE.";
   if (/insufficient/i.test(m)) return "Not enough GNOT to cover this stake and the network fee.";
   if (/minimum stake/i.test(m)) return "The minimum stake is 1 GNOT.";
   if (/not open/i.test(m)) return "This market is no longer open for trading.";

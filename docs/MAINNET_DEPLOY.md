@@ -66,6 +66,16 @@ Mainnet realm or package path: gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6ec
 
 Set `NEXT_PUBLIC_CHAIN_ID=gnoland-1` in your host (for example Vercel) and redeploy. The header, footer and wallet prompts switch to mainnet and warn that stakes use real GNOT. Mainnet starts empty, so create only a few markets and stake small amounts.
 
+## If the wallet will not connect on mainnet
+
+Adena approves each site **per network**. A site you approved on the Onyx testnet is not yet approved on mainnet, and mainnet only appears in Adena while **Testnet Mode is off**.
+
+1. In Adena open **Settings > Change Network**, turn **Testnet Mode off**, and choose **Gno.land Mainnet** (`gnoland-1`).
+2. Reload the app and click **Connect**. Approve the request in the Adena pop-up. It names this site and the network.
+3. The orange banner under the header names the problem when something is off (wrong network, locked wallet, rejected request) and has a **Switch** button.
+4. On a phone there is no browser extension: open the app inside the **Adena app's browser**.
+5. Still stuck: click the address button, then **Refresh from Adena**, and send me the exact message shown.
+
 ## If it fails
 
 | Message | What to do |

@@ -10,6 +10,7 @@ import { LIMITS } from "@/lib/limits";
 import { FAUCET_URL, IS_MAINNET } from "@/lib/config";
 import { useWallet, friendlyError } from "@/components/wallet-provider";
 import { Burst } from "@/components/burst";
+import { WalletHint } from "@/components/wallet-notice";
 import { OddsBar } from "@/components/odds-bar";
 import { useToast } from "@/components/toast";
 import { useNowSec } from "@/components/countdown";
@@ -166,10 +167,13 @@ function ConnectPrompt() {
   const { status, connect } = useWallet();
   const toast = useToast();
   return (
-    <Button size="lg" className="w-full" loading={status === "connecting"} disabled={status === "checking"}
-      onClick={() => connect().catch((e: unknown) => toast.push({ tone: "error", title: "Couldn’t connect", description: e instanceof Error ? e.message : undefined }))}>
-      {status !== "connecting" && <Wallet className="size-4" aria-hidden />} {status === "unavailable" ? "Install Adena to trade" : "Connect wallet to trade"}
-    </Button>
+    <>
+      <Button size="lg" className="w-full" loading={status === "connecting"} disabled={status === "checking"}
+        onClick={() => connect().catch((e: unknown) => toast.push({ tone: "error", title: "Couldn’t connect", description: e instanceof Error ? e.message : undefined }))}>
+        {status !== "connecting" && <Wallet className="size-4" aria-hidden />} {status === "unavailable" ? "Adena not found: tap for help" : status === "connecting" ? "Approve in Adena" : "Connect wallet to trade"}
+      </Button>
+      <WalletHint />
+    </>
   );
 }
 

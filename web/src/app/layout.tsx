@@ -7,6 +7,7 @@ import { WalletProvider } from "@/components/wallet-provider";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { MobileNav } from "@/components/mobile-nav";
+import { WalletNotice } from "@/components/wallet-notice";
 import { AmbientBg } from "@/components/ambient-bg";
 import { Tour } from "@/components/tour";
 import { siteUrl } from "@/lib/config";
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <WalletProvider>
           <ToastProvider>
             <SiteHeader />
+            <WalletNotice />
             <main id="main" className="mx-auto max-w-6xl px-4 pb-8 pt-8 sm:px-6 md:pt-12">{children}</main>
             <SiteFooter />
             <MobileNav />

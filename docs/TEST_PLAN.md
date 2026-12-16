@@ -21,7 +21,7 @@ If you use different wallets, make two accounts in Adena and follow the same ste
 
 ## Steps
 
-1. **Connect and network.** Connect Adena. Expected: the header shows your short address and the "Onyx testnet" pill. If Adena is on another network, a "Switch to Onyx" button appears and one click fixes it.
+1. **Connect and network.** Make sure Adena's Testnet Mode matches the network the app is on (off for mainnet, on for Onyx). Connect Adena and approve the request. Expected: the header shows your short address and the "Onyx testnet" pill. If Adena is on another network, a "Switch to Onyx" button appears and one click fixes it.
 2. **Refund (single claim).** As Trader B, open market #4. Expected: the panel says "Market voided: refunds are open" with a "Refund 6 GNOT" button. Click it, approve in Adena. Expected: a confetti burst, "Refund on its way", then "Refund received" after the page refreshes.
 3. **Resolve.** As the Deployer, open market #1. Expected: "Trading has closed" with "Resolve YES" and "Resolve NO". Choose YES and approve. Expected: the market flips to "Resolved: YES". A different wallet sees "The resolver hasn't recorded the outcome yet" instead of the buttons.
 4. **Claim all (the main test).** As Trader A, open Portfolio. Expected: the green card "2 markets are ready to collect", with the total (5 GNOT from #1 plus 15 GNOT refund from #4 = 20 GNOT). Click "Claim all". Expected: one Adena signature, then "Claimed from 2 markets". Both rows then show "Claimed".

@@ -8,6 +8,7 @@ import { LIMITS } from "@/lib/limits";
 import { IS_MAINNET } from "@/lib/config";
 import { useWallet } from "@/components/wallet-provider";
 import { useToast } from "@/components/toast";
+import { WalletHint } from "@/components/wallet-notice";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input, Textarea } from "@/components/ui/input";
@@ -126,9 +127,10 @@ export function CreateForm() {
         ) : (
           <Button type="button" size="lg" className="w-full sm:w-auto" loading={wallet.status === "connecting"} disabled={wallet.status === "checking"}
             onClick={() => wallet.connect().catch((e: unknown) => toast.push({ tone: "error", title: "Couldn’t connect", description: e instanceof Error ? e.message : undefined }))}>
-            {wallet.status === "unavailable" ? "Install Adena to continue" : "Connect wallet to open a market"}
+            {wallet.status === "unavailable" ? "Adena not found: tap for help" : wallet.status === "connecting" ? "Approve in Adena" : "Connect wallet to open a market"}
           </Button>
         )}
+        <WalletHint />
       </form>
 
       <aside className="lg:sticky lg:top-24 lg:self-start">
