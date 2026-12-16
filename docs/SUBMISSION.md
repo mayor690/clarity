@@ -19,7 +19,7 @@ Deadline: **18 December 2026, 01:00 UTC**. Submit on DoraHacks.
 
 ```
 Mainnet deployment link: https://gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity
-Mainnet realm or package path: gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity
+Mainnet realm: gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity
 ```
 
 Odds package (passed GPAS): `gno.land/p/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/odds`. GPAS: https://gpas.gno.land
