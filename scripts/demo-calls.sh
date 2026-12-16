@@ -11,13 +11,15 @@ set -euo pipefail
 NS="${NS:?set NS}"; KEY="${KEY:?set KEY}"
 CHAIN_ID="${CHAIN_ID:-onyx-1}"
 REMOTE="${REMOTE:-https://rpc.onyx.testnets.gno.land:443}"
+# Testnet default is generous. On mainnet the fee is real money and charged in full: use e.g. GAS_FEE=30000ugnot GAS_WANTED=20000000.
+GAS_FEE="${GAS_FEE:-1000000ugnot}"; GAS_WANTED="${GAS_WANTED:-20000000}"
 PKG="gno.land/r/${NS}/clarity"
 
 call() { # func send args...
   local fn="$1" send="$2"; shift 2
   local args=(); for a in "$@"; do args+=(-args "$a"); done
   gnokey maketx call -pkgpath "$PKG" -func "$fn" -send "$send" "${args[@]}" \
-    -gas-fee 1000000ugnot -gas-wanted 20000000 -broadcast \
+    -gas-fee "$GAS_FEE" -gas-wanted "$GAS_WANTED" -broadcast \
     -chainid "$CHAIN_ID" -remote "$REMOTE" "$KEY"
 }
 

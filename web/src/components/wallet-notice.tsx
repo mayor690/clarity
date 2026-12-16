@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { LoaderCircle, TriangleAlert, X } from "lucide-react";
 import { NO_WALLET_HELP, useWallet } from "@/components/wallet-provider";
@@ -39,7 +40,7 @@ export function WalletNotice() {
   if (txError) {
     return (
       <Banner>
-        <span><strong>Transaction not sent.</strong> {txError}</span>
+        <span><strong>Transaction not sent.</strong> {txError}{/UNEXPECTED|NO_TYPE|invalid/i.test(txError) && <> <Link href="/debug/wallet" className="font-medium underline underline-offset-2">Run wallet diagnostics</Link></>}</span>
         <Button size="sm" variant="ghost" onClick={clearTxError} aria-label="Dismiss"><X className="size-4" aria-hidden /></Button>
       </Banner>
     );
