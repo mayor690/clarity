@@ -91,3 +91,20 @@ export function getPortfolio(addr: string): Promise<PortfolioItem[]> {
   if (!isAddress(addr)) throw new GnoError("Invalid address.");
   return qeval<PortfolioItem[]>(`UserJSON("${addr}")`);
 }
+
+/** The account's spendable GNOT on this app's chain, in ugnot. Used to warn before a transaction that cannot pay its fee. */
+export async function getBalance(addr: string): Promise<bigint> {
+  const res = await fetch(RPC_URL, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "abci_query", params: { path: `bank/balances/${addr}`, data: "" } }),
+  });
+  if (!res.ok) throw new GnoError(`Node responded with HTTP ${res.status}.`);
+  const body = (await res.json()) as AbciResponse;
+  if (body.error) throw new GnoError(body.error.data ?? body.error.message ?? "RPC error.");
+  const raw = Buffer.from(body.result?.response?.ResponseBase?.Data ?? "", "base64").toString("utf8");
+  const match = /(\d+)ugnot/.exec(raw);
+  return match?.[1] ? BigInt(match[1]) : 0n;
+}

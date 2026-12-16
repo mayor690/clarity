@@ -7,6 +7,7 @@ import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
 import { shortAddr } from "@/lib/format";
 import { CHAIN_ID, NETWORK_LABEL } from "@/lib/config";
+import { formatGnot } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 /** Closes a popover on outside click or Escape. */
@@ -24,7 +25,7 @@ function useDismiss(open: boolean, close: () => void) {
 }
 
 export function ConnectButton() {
-  const { status, address, walletChain, wrongNetwork, switchNetwork, connect, disconnect, refresh } = useWallet();
+  const { status, address, walletChain, wrongNetwork, balance, switchNetwork, connect, disconnect, refresh } = useWallet();
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -70,6 +71,10 @@ export function ConnectButton() {
               <div className="mx-3 my-1 flex items-center justify-between rounded-lg bg-surface px-3 py-2 text-xs">
                 <span className="text-faint">Adena network</span>
                 <span className={cn("font-medium", wrongNetwork ? "text-warn" : "text-yes")}>{walletChain ?? "unknown"}{wrongNetwork ? ` (needs ${CHAIN_ID})` : " ✓"}</span>
+              </div>
+              <div className="mx-3 mb-1 flex items-center justify-between rounded-lg bg-surface px-3 py-2 text-xs">
+                <span className="text-faint">Balance on {NETWORK_LABEL}</span>
+                <span className={cn("font-medium tabular-nums", balance !== null && balance < 100_000n ? "text-warn" : "text-ink")}>{balance === null ? "…" : `${formatGnot(balance, 4)} GNOT`}</span>
               </div>
               <MenuItem onClick={copy} icon={copied ? <Check className="size-4 text-yes" aria-hidden /> : <Copy className="size-4" aria-hidden />}>{copied ? "Copied" : "Copy address"}</MenuItem>
               {wrongNetwork && <MenuItem onClick={() => { setOpen(false); void onSwitch(); }} icon={<TriangleAlert className="size-4 text-warn" aria-hidden />}>Switch to {NETWORK_LABEL}</MenuItem>}

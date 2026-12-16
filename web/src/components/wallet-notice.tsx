@@ -5,14 +5,15 @@ import { LoaderCircle, TriangleAlert, X } from "lucide-react";
 import { NO_WALLET_HELP, useWallet } from "@/components/wallet-provider";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
-import { CHAIN_ID, NETWORK_LABEL } from "@/lib/config";
+import { CHAIN_ID, FAUCET_URL, IS_MAINNET, NETWORK_LABEL } from "@/lib/config";
+import { formatGnot } from "@/lib/format";
 
 /**
  * A banner under the header that appears only when something is wrong with the wallet connection,
  * says what it is in plain words, and offers the fix. It is the one place users look when "it is not connecting".
  */
 export function WalletNotice() {
-  const { status, wrongNetwork, walletChain, problem, switchNetwork, signing, txError, clearTxError } = useWallet();
+  const { status, wrongNetwork, walletChain, problem, switchNetwork, signing, txError, clearTxError, balance, address } = useWallet();
   const toast = useToast();
   const slow = useAfter(signing, 6000);
 
@@ -40,6 +41,18 @@ export function WalletNotice() {
       <Banner>
         <span><strong>Transaction not sent.</strong> {txError}</span>
         <Button size="sm" variant="ghost" onClick={clearTxError} aria-label="Dismiss"><X className="size-4" aria-hidden /></Button>
+      </Banner>
+    );
+  }
+  if (status === "connected" && !wrongNetwork && balance !== null && balance < 100_000n) {
+    return (
+      <Banner>
+        <span>
+          <strong>This account has {formatGnot(balance, 4)} GNOT on {NETWORK_LABEL}.</strong> Every transaction needs a little GNOT for the network fee.
+          {" "}Check that the account selected in Adena is the one that holds your GNOT
+          {address ? <span className="mt-1 block break-all font-mono text-xs text-subtle">Connected: {address}</span> : null}
+        </span>
+        {!IS_MAINNET && FAUCET_URL && <Button size="sm" variant="secondary" onClick={() => window.open(FAUCET_URL, "_blank", "noopener")}>Get test GNOT</Button>}
       </Banner>
     );
   }

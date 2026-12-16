@@ -24,6 +24,8 @@ interface WalletApi {
   wrongNetwork: boolean;
   /** The latest connection problem in plain words, or null. Cleared after a successful connect or switch. */
   problem: string | null;
+  /** Spendable GNOT of the connected account on this app's chain, in ugnot (null until known). */
+  balance: bigint | null;
   /** True while a transaction request is open in Adena and waiting for the user. */
   signing: boolean;
   /** Why the last transaction was not sent (a cancel is not an error), or null. */
@@ -61,10 +63,24 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [walletChain, setWalletChain] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [signing, setSigning] = useState(false);
+  const [balance, setBalance] = useState<bigint | null>(null);
   const [txError, setTxError] = useState<string | null>(null);
   const subscribed = useRef(false);
 
   /** Silent read: updates address and chain, and notices when the site is no longer approved. */
+  const loadBalance = useCallback(async (addr: string) => {
+    try {
+      const r = await fetch(`/api/balance?addr=${addr}`, { cache: "no-store" });
+      if (!r.ok) return;
+      const j = (await r.json()) as { ugnot?: string };
+      if (j.ugnot !== undefined) setBalance(BigInt(j.ugnot));
+    } catch { /* the balance is a convenience; ignore network hiccups */ }
+  }, []);
+  useEffect(() => {
+    if (!address) { setBalance(null); return; }
+    void loadBalance(address);
+  }, [address, loadBalance]);
+
   const refresh = useCallback(async () => {
     const adena = window.adena;
     if (!adena) return;
@@ -179,6 +195,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
             pkg_path: REALM_PATH,
             func: c.fn,
             args: c.args,
+            max_deposit: "",
           },
         })),
       });
@@ -186,23 +203,26 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       // Only a clean success counts. "already connected" and friends are not a sent transaction.
       if (kind !== "ok") {
         console.error("[clarity] Adena did not send the transaction", res);
-        const message = kind === "failed" ? friendlyError(chainDetail(res) || res.message) : kind === "rejected" ? "You cancelled the transaction in Adena." : describe(kind, CHAIN, res);
+        const base = kind === "failed" ? friendlyError(chainDetail(res) || res.message) : kind === "rejected" ? "You cancelled the transaction in Adena." : describe(kind, CHAIN, res);
+        // Keep the technical reference for kinds that are not self-explanatory, so a screenshot is enough to diagnose.
+        const message = kind === "other" || kind === "failed" || kind === "invalid" ? `${base} [${res.type ?? "NO_TYPE"} ${res.code ?? ""}${chainDetail(res) && chainDetail(res) !== base ? `: ${chainDetail(res).slice(0, 200)}` : ""}]`.replace(" ]", "]") : base;
         if (kind !== "rejected") setTxError(message);
         throw new Error(message);
       }
+      void loadBalance(address);
       return { hash: res.data?.hash };
     } finally {
       setSigning(false);
     }
-  }, [address]);
+  }, [address, loadBalance]);
 
   const call = useCallback<WalletApi["call"]>((fn, args, sendUgnot) => send([{ fn, args, sendUgnot }]), [send]);
   const callMany = useCallback<WalletApi["callMany"]>((calls) => send(calls), [send]);
 
   const wrongNetwork = status === "connected" && walletChain !== null && walletChain !== CHAIN_ID;
   const value = useMemo<WalletApi>(
-    () => ({ status, address, walletChain, wrongNetwork, problem, signing, txError, clearTxError: () => setTxError(null), switchNetwork, connect, disconnect, refresh, call, callMany }),
-    [status, address, walletChain, wrongNetwork, problem, signing, txError, switchNetwork, connect, disconnect, refresh, call, callMany],
+    () => ({ status, address, walletChain, wrongNetwork, problem, balance, signing, txError, clearTxError: () => setTxError(null), switchNetwork, connect, disconnect, refresh, call, callMany }),
+    [status, address, walletChain, wrongNetwork, problem, balance, signing, txError, switchNetwork, connect, disconnect, refresh, call, callMany],
   );
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }
