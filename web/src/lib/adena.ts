@@ -21,7 +21,7 @@ export interface AdenaApi {
   GetNetwork(): Promise<AdenaResponse<{ chainId: string }>>;
   SwitchNetwork(chainId: string): Promise<AdenaResponse>;
   AddNetwork(network: { chainId: string; chainName: string; rpcUrl: string }): Promise<AdenaResponse>;
-  DoContract(req: { messages: unknown[]; gasFee?: number; gasWanted?: number; memo?: string }): Promise<AdenaResponse<{ hash?: string }>>;
+  DoContract(req: { messages: unknown[]; memo?: string }): Promise<AdenaResponse<{ hash?: string }>>;
   /** Present in recent Adena builds. Used to notice account and network changes made inside the wallet. */
   On?(event: string, callback: (...args: unknown[]) => void): void;
 }
@@ -33,7 +33,9 @@ export interface ChainInfo {
   isMainnet: boolean;
 }
 
-export type FailureKind = "ok" | "already" | "rejected" | "not-connected" | "locked" | "no-account" | "unknown-network" | "wrong-network" | "other";
+export type FailureKind =
+  | "ok" | "already" | "rejected" | "not-connected" | "locked" | "no-account" | "unknown-network" | "wrong-network"
+  | "pending" | "failed" | "mismatch" | "invalid" | "timeout" | "other";
 
 export class AdenaError extends Error {
   constructor(readonly kind: FailureKind, message: string) {
@@ -44,18 +46,41 @@ export class AdenaError extends Error {
 
 const text = (res?: AdenaResponse | null): string => `${res?.type ?? ""} ${res?.message ?? ""}`;
 
-/** Maps an Adena response (or a thrown error turned into one) to a stable kind. */
+/**
+ * Maps an Adena response (or a thrown error turned into one) to a stable kind.
+ * Adena reuses numeric code 4001 for several different failures (ALREADY_CONNECTED, TRANSACTION_FAILED,
+ * UNADDED_NETWORK...), so the `type` string decides; a bare code is only trusted where it is unambiguous.
+ */
 export function classify(res?: AdenaResponse | null): FailureKind {
   if (!res) return "other";
   const failed = res.status === "failure" || (typeof res.code === "number" && res.code !== 0);
   if (!failed) return "ok";
-  const t = text(res);
-  if (res.code === 4001 || /ALREADY_CONNECTED/i.test(t)) return "already";
-  if (res.code === 1000 || /NOT_CONNECTED/i.test(t)) return "not-connected";
-  if (res.code === 2000 || /WALLET_LOCKED|wallet is locked/i.test(t)) return "locked";
-  if (res.code === 3002 || /NO_ACCOUNT/i.test(t)) return "no-account";
-  if (/UNADDED_NETWORK/i.test(t)) return "unknown-network";
-  if (/reject|denied|cancel|declin|closed/i.test(t)) return "rejected";
+  const type = (res.type ?? "").toUpperCase();
+  const msg = res.message ?? "";
+  if (type) {
+    if (type.includes("ALREADY_CONNECTED")) return "already";
+    if (type.includes("NOT_CONNECTED")) return "not-connected";
+    if (type.includes("WALLET_LOCKED")) return "locked";
+    if (type.includes("NO_ACCOUNT")) return "no-account";
+    if (type.includes("UNADDED_NETWORK")) return "unknown-network";
+    if (type.includes("UNRESOLVED_TRANSACTION")) return "pending";
+    if (type.includes("REJECT")) return "rejected";
+    if (type.includes("TRANSACTION_FAILED")) return "failed";
+    if (type.includes("ACCOUNT_MISMATCH")) return "mismatch";
+    if (type.includes("INVALID_FORMAT") || type.includes("UNSUPPORTED_TYPE")) return "invalid";
+    if (type.includes("TIMEOUT")) return "timeout";
+  } else {
+    if (res.code === 1000) return "not-connected";
+    if (res.code === 1001) return "pending";
+    if (res.code === 1002) return "invalid";
+    if (res.code === 2000) return "locked";
+    if (res.code === 3001) return "mismatch";
+    if (res.code === 3002) return "no-account";
+    if (res.code === 4000) return "rejected";
+  }
+  if (/already connected/i.test(msg)) return "already";
+  if (/WALLET_LOCKED|wallet is locked/i.test(msg)) return "locked";
+  if (/reject|denied|cancel|declin|closed/i.test(`${type} ${msg}`)) return "rejected";
   return "other";
 }
 
@@ -66,15 +91,27 @@ async function safe<T extends AdenaResponse>(p: () => Promise<T>): Promise<T | A
   try { return await p(); } catch (e) { return asResponse(e); }
 }
 
+/** The chain's own error text when Adena passes one along (`data.error` / `data.log`). */
+export function chainDetail(res?: AdenaResponse | null): string {
+  const d = (res?.data ?? {}) as { error?: unknown; log?: unknown };
+  const pick = [d.error, d.log].find((v) => typeof v === "string" && v.trim());
+  return typeof pick === "string" ? pick.trim() : "";
+}
+
 /** One human sentence for each failure, naming the network and the fix. */
 export function describe(kind: FailureKind, chain: ChainInfo, res?: AdenaResponse | null): string {
   switch (kind) {
     case "not-connected": return `Adena has not approved this site on ${chain.name} yet. Click Connect and approve the request in Adena.`;
     case "locked": return "Adena is locked. Open Adena, enter your password, then try again.";
     case "no-account": return "Adena has no account or network selected. Open Adena, pick an account, then try again.";
-    case "rejected": return "The request was closed or rejected in Adena. Click Connect to try again.";
+    case "rejected": return "The request was closed or rejected in Adena. Try again when you are ready.";
     case "unknown-network": return `Adena does not know ${chain.name} (${chain.id}). Update Adena to the latest version, then try again.`;
     case "wrong-network": return switchHint(chain);
+    case "pending": return "Adena is still waiting for you to answer an earlier request. Open the Adena extension, approve or reject the pending request, then try again.";
+    case "mismatch": return "The account selected in Adena is not the account connected to this site. Select the connected account in Adena, or disconnect and connect again.";
+    case "invalid": return `Adena could not read the request${res?.message ? ` (${res.message})` : ""}. Reload the page and try again.`;
+    case "timeout": return "Adena could not reach the network in time. Check your connection and try again.";
+    case "failed": return chainDetail(res) || res?.message?.trim() || "The network did not accept the transaction.";
     default: return res?.message?.trim() || "Adena returned an error. Reload the page and try again.";
   }
 }
@@ -110,7 +147,7 @@ export async function establish(adena: AdenaApi, siteName: string, chain: ChainI
   let res = await safe(() => adena.AddEstablish(siteName, [chain.id]));
   let kind = classify(res);
   if (isGood(kind)) return;
-  if (kind === "rejected" || kind === "locked") throw new AdenaError(kind, describe(kind, chain, res));
+  if (kind === "rejected" || kind === "locked" || kind === "pending") throw new AdenaError(kind, describe(kind, chain, res));
 
   if (kind === "unknown-network") {
     await safe(() => adena.AddNetwork({ chainId: chain.id, chainName: chain.name, rpcUrl: chain.rpcUrl }));
@@ -176,7 +213,7 @@ export async function sendTransaction(
   adena: AdenaApi,
   siteName: string,
   chain: ChainInfo,
-  request: { messages: unknown[]; gasFee?: number; gasWanted?: number },
+  request: { messages: unknown[]; memo?: string },
 ): Promise<AdenaResponse<{ hash?: string }>> {
   const chainNow = await currentChain(adena);
   if (chainNow && chainNow !== chain.id) {

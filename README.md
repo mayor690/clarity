@@ -331,7 +331,6 @@ Requirements: Node 20+, pnpm, and the [Adena](https://www.adena.app/) browser wa
 | `NEXT_PUBLIC_REALM_PATH` | public | Realm package path |
 | `NEXT_PUBLIC_CHAIN_ID` | public | Selects the network: `onyx-1` (testnet, default) or `gnoland-1` (mainnet). RPC, gnoweb, labels and the faucet follow from it |
 | `NEXT_PUBLIC_GNOWEB_URL` / `NEXT_PUBLIC_FAUCET_URL` | public | Links |
-| `NEXT_PUBLIC_GAS_FEE` / `NEXT_PUBLIC_GAS_WANTED` | public | Wallet tx limits: fee in ugnot (default 30000) and gas (default 15000000). The fee is charged in full, so keep it near the minimum price |
 | `NEXT_PUBLIC_SITE_URL` | public, optional | Public origin for share cards (defaults to the Vercel production URL) |
 | `NEXT_PUBLIC_WALLET_RPC_URL` / `NEXT_PUBLIC_CHAIN_NAME` | public, optional | Used to add Onyx to Adena when the wallet is on another network |
 

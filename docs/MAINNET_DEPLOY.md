@@ -74,7 +74,8 @@ Adena approves each site **per network**. A site you approved on the Onyx testne
 2. Reload the app and click **Connect**. Approve the request in the Adena pop-up. It names this site and the network.
 3. The orange banner under the header names the problem when something is off (wrong network, locked wallet, rejected request) and has a **Switch** button.
 4. On a phone there is no browser extension: open the app inside the **Adena app's browser**.
-5. Still stuck: click the address button, then **Refresh from Adena**, and send me the exact message shown.
+5. **Nothing opens when you click a button (create market, stake):** Adena allows one request at a time. If an earlier window is still open or hidden, new requests are refused. Click the Adena icon in the toolbar (it may sit under the puzzle-piece menu), approve or reject the pending request, then try again. Clarity shows "Waiting for your signature in Adena" while it waits and the exact reason if the request fails. Fees and gas are set by Adena in its approval window.
+6. Still stuck: click the address button, then **Refresh from Adena**, and send me the exact message shown.
 
 ## If it fails
 

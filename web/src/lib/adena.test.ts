@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { AdenaError, classify, connectWallet, describe as explain, establish, sendTransaction, waitForAdena, type AdenaApi, type AdenaResponse, type ChainInfo } from "./adena";
+import { AdenaError, classify, isGood, connectWallet, describe as explain, establish, sendTransaction, waitForAdena, type AdenaApi, type AdenaResponse, type ChainInfo } from "./adena";
 
 const MAINNET: ChainInfo = { id: "gnoland-1", name: "Gno.land", rpcUrl: "https://rpc.gno.land:443", isMainnet: true };
 const ONYX: ChainInfo = { id: "onyx-1", name: "Gno.land Onyx Testnet", rpcUrl: "https://rpc.onyx.testnets.gno.land:443", isMainnet: false };
@@ -174,5 +174,34 @@ describe("detection and wording", () => {
     expect(explain("not-connected", MAINNET)).toContain("Gno.land");
     expect(explain("wrong-network", MAINNET)).toContain("Testnet Mode off");
     expect(explain("wrong-network", ONYX)).toContain("Testnet Mode on");
+  });
+});
+
+describe("transaction failures are never mistaken for success", () => {
+  // Adena reuses code 4001 for ALREADY_CONNECTED, TRANSACTION_FAILED and UNADDED_NETWORK: only `type` tells them apart.
+  test("a failed transaction (code 4001) is a failure, not 'already connected'", () => {
+    const res: AdenaResponse = { code: 4001, status: "failure", type: "TRANSACTION_FAILED", message: "Adena could not execute the transaction.", data: { error: "insufficient fees" } };
+    expect(classify(res)).toBe("failed");
+    expect(isGood(classify(res))).toBe(false);
+    expect(explain("failed", MAINNET, res)).toBe("insufficient fees");
+  });
+  test("an unanswered earlier request (1001) is reported with the fix", () => {
+    const res: AdenaResponse = { code: 1001, status: "failure", type: "UNRESOLVED_TRANSACTION_EXISTS", message: "pending" };
+    expect(classify(res)).toBe("pending");
+    expect(explain("pending", MAINNET, res)).toContain("approve or reject the pending request");
+  });
+  test("other documented failures map to their own kind", () => {
+    expect(classify({ code: 4000, status: "failure", type: "TRANSACTION_REJECTED" })).toBe("rejected");
+    expect(classify({ code: 3001, status: "failure", type: "ACCOUNT_MISMATCH" })).toBe("mismatch");
+    expect(classify({ code: 1002, status: "failure", type: "INVALID_FORMAT", message: "bad" })).toBe("invalid");
+    expect(classify({ code: 4001, status: "failure", type: "UNADDED_NETWORK" })).toBe("unknown-network");
+    expect(classify({ code: 4001, status: "failure", type: "NETWORK_TIMEOUT" })).toBe("timeout");
+    expect(classify({ code: 0, status: "success", type: "TRANSACTION_SUCCESS" })).toBe("ok");
+  });
+  test("a pending request stops establish instead of opening another prompt", async () => {
+    let calls = 0;
+    const api = { AddEstablish: async () => { calls++; return { code: 1001, status: "failure", type: "UNRESOLVED_TRANSACTION_EXISTS" } as AdenaResponse; } } as unknown as AdenaApi;
+    await expect(establish(api, "Clarity", MAINNET)).rejects.toMatchObject({ kind: "pending" });
+    expect(calls).toBe(1);
   });
 });

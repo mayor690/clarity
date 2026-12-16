@@ -15,8 +15,6 @@ export const FAUCET_URL = process.env.NEXT_PUBLIC_FAUCET_URL ?? (IS_MAINNET ? ""
  * Transaction limits, in ugnot and gas units. The fee is one flat amount that is charged in full, so it is kept close to
  * the network's minimum price (1 ugnot per 1,000 gas): 15M gas wanted needs at least 15,000 ugnot, and 30,000 leaves 2x headroom.
  */
-export const GAS_FEE = Number(process.env.NEXT_PUBLIC_GAS_FEE ?? "30000");
-export const GAS_WANTED = Number(process.env.NEXT_PUBLIC_GAS_WANTED ?? "15000000");
 
 /** Link to the realm (or a sub-path) on gnoweb, so anyone can read the rules on-chain. */
 export function gnowebUrl(subpath = ""): string {

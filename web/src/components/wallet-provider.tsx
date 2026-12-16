@@ -1,9 +1,9 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { CHAIN_ID, CHAIN_NAME, GAS_FEE, GAS_WANTED, IS_MAINNET, REALM_PATH, WALLET_RPC_URL } from "@/lib/config";
+import { CHAIN_ID, CHAIN_NAME, IS_MAINNET, REALM_PATH, WALLET_RPC_URL } from "@/lib/config";
 import {
-  AdenaError, classify, connectWallet, currentChain, describe, establish, isGood, readSession, sendTransaction, switchToChain, waitForAdena,
+  AdenaError, chainDetail, classify, connectWallet, currentChain, describe, establish, isGood, readSession, sendTransaction, switchToChain, waitForAdena,
   type AdenaApi, type ChainInfo,
 } from "@/lib/adena";
 
@@ -24,6 +24,11 @@ interface WalletApi {
   wrongNetwork: boolean;
   /** The latest connection problem in plain words, or null. Cleared after a successful connect or switch. */
   problem: string | null;
+  /** True while a transaction request is open in Adena and waiting for the user. */
+  signing: boolean;
+  /** Why the last transaction was not sent (a cancel is not an error), or null. */
+  txError: string | null;
+  clearTxError: () => void;
   /** Moves Adena to this app's chain, approves the site there, and refreshes. Throws a readable error. */
   switchNetwork: () => Promise<void>;
   connect: () => Promise<void>;
@@ -32,7 +37,7 @@ interface WalletApi {
   refresh: () => Promise<void>;
   /** Calls a realm function. `sendUgnot` attaches coins. Throws Error with a readable message. */
   call: (fn: string, args: string[], sendUgnot?: bigint) => Promise<{ hash?: string }>;
-  /** Sends several realm calls in ONE wallet signature. Gas scales with the number of calls. */
+  /** Sends several realm calls in ONE wallet signature. Adena prices the gas. */
   callMany: (calls: { fn: string; args: string[] }[]) => Promise<{ hash?: string }>;
 }
 
@@ -55,6 +60,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const [address, setAddress] = useState<string | null>(null);
   const [walletChain, setWalletChain] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [signing, setSigning] = useState(false);
+  const [txError, setTxError] = useState<string | null>(null);
   const subscribed = useRef(false);
 
   /** Silent read: updates address and chain, and notices when the site is no longer approved. */
@@ -159,26 +166,34 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const send = useCallback(async (calls: { fn: string; args: string[]; sendUgnot?: bigint }[]) => {
     const adena = window.adena;
     if (!adena || !address) throw new Error("Connect your wallet first.");
-    const res = await sendTransaction(adena, SITE_NAME, CHAIN, {
-      messages: calls.map((c) => ({
-        type: "/vm.m_call",
-        value: {
-          caller: address,
-          send: c.sendUgnot && c.sendUgnot > 0n ? `${c.sendUgnot}ugnot` : "",
-          pkg_path: REALM_PATH,
-          func: c.fn,
-          args: c.args,
-        },
-      })),
-      gasFee: GAS_FEE * calls.length,
-      gasWanted: GAS_WANTED * calls.length,
-    });
-    const kind = classify(res);
-    if (!isGood(kind)) {
-      if (kind === "not-connected" || kind === "locked" || kind === "no-account") throw new Error(describe(kind, CHAIN, res));
-      throw new Error(friendlyError(res.message));
+    setTxError(null);
+    setSigning(true);
+    try {
+      // Gas and fee are chosen and shown by Adena itself; DoContract takes only the messages.
+      const res = await sendTransaction(adena, SITE_NAME, CHAIN, {
+        messages: calls.map((c) => ({
+          type: "/vm.m_call",
+          value: {
+            caller: address,
+            send: c.sendUgnot && c.sendUgnot > 0n ? `${c.sendUgnot}ugnot` : "",
+            pkg_path: REALM_PATH,
+            func: c.fn,
+            args: c.args,
+          },
+        })),
+      });
+      const kind = classify(res);
+      // Only a clean success counts. "already connected" and friends are not a sent transaction.
+      if (kind !== "ok") {
+        console.error("[clarity] Adena did not send the transaction", res);
+        const message = kind === "failed" ? friendlyError(chainDetail(res) || res.message) : kind === "rejected" ? "You cancelled the transaction in Adena." : describe(kind, CHAIN, res);
+        if (kind !== "rejected") setTxError(message);
+        throw new Error(message);
+      }
+      return { hash: res.data?.hash };
+    } finally {
+      setSigning(false);
     }
-    return { hash: res.data?.hash };
   }, [address]);
 
   const call = useCallback<WalletApi["call"]>((fn, args, sendUgnot) => send([{ fn, args, sendUgnot }]), [send]);
@@ -186,8 +201,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 
   const wrongNetwork = status === "connected" && walletChain !== null && walletChain !== CHAIN_ID;
   const value = useMemo<WalletApi>(
-    () => ({ status, address, walletChain, wrongNetwork, problem, switchNetwork, connect, disconnect, refresh, call, callMany }),
-    [status, address, walletChain, wrongNetwork, problem, switchNetwork, connect, disconnect, refresh, call, callMany],
+    () => ({ status, address, walletChain, wrongNetwork, problem, signing, txError, clearTxError: () => setTxError(null), switchNetwork, connect, disconnect, refresh, call, callMany }),
+    [status, address, walletChain, wrongNetwork, problem, signing, txError, switchNetwork, connect, disconnect, refresh, call, callMany],
   );
   return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
 }
@@ -196,7 +211,7 @@ export function WalletProvider({ children }: { children: ReactNode }) {
 export function friendlyError(message?: string): string {
   const m = message ?? "";
   if (/reject|denied|cancel/i.test(m)) return "You cancelled the transaction in your wallet.";
-  if (/insufficient fees?/i.test(m)) return "The network fee was too low for current network demand. Try again, or raise NEXT_PUBLIC_GAS_FEE.";
+  if (/insufficient fees?/i.test(m)) return "The network fee was too low for current network demand. Open the request again and let Adena set a higher fee.";
   if (/insufficient/i.test(m)) return "Not enough GNOT to cover this stake and the network fee.";
   if (/minimum stake/i.test(m)) return "The minimum stake is 1 GNOT.";
   if (/not open/i.test(m)) return "This market is no longer open for trading.";
@@ -207,6 +222,6 @@ export function friendlyError(message?: string): string {
   if (/market not found/i.test(m)) return "That market doesn’t exist.";
   if (/directly by a user/i.test(m)) return "Trades must be sent straight from your wallet.";
   if (/attach ugnot only/i.test(m)) return "Only GNOT can be staked.";
-  if (/out of gas/i.test(m)) return "The transaction ran out of gas. Try again with a higher gas limit.";
+  if (/out of gas/i.test(m)) return "The transaction ran out of gas. Open the request again and let Adena set a higher gas limit.";
   return m || "The transaction failed.";
 }

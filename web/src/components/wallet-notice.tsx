@@ -1,6 +1,7 @@
 "use client";
 
-import { TriangleAlert } from "lucide-react";
+import { useEffect, useState } from "react";
+import { LoaderCircle, TriangleAlert, X } from "lucide-react";
 import { NO_WALLET_HELP, useWallet } from "@/components/wallet-provider";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
@@ -11,14 +12,37 @@ import { CHAIN_ID, NETWORK_LABEL } from "@/lib/config";
  * says what it is in plain words, and offers the fix. It is the one place users look when "it is not connecting".
  */
 export function WalletNotice() {
-  const { status, wrongNetwork, walletChain, problem, switchNetwork } = useWallet();
+  const { status, wrongNetwork, walletChain, problem, switchNetwork, signing, txError, clearTxError } = useWallet();
   const toast = useToast();
+  const slow = useAfter(signing, 6000);
 
   async function onSwitch() {
     try { await switchNetwork(); toast.push({ tone: "success", title: `Switched to ${NETWORK_LABEL}` }); }
     catch (e) { toast.push({ tone: "error", title: "Couldn’t switch network", description: e instanceof Error ? e.message : undefined }); }
   }
 
+  if (signing) {
+    return (
+      <Banner tone="info" icon={<LoaderCircle className="size-4 shrink-0 animate-spin text-accent" aria-hidden />}>
+        <span>
+          <strong>Waiting for your signature in Adena.</strong>
+          {slow && (
+            <span className="mt-1 block text-xs text-subtle">
+              No window? Click the Adena icon in your browser toolbar (it may be under the puzzle-piece menu). If it says a request is pending, approve or reject it, then try again.
+            </span>
+          )}
+        </span>
+      </Banner>
+    );
+  }
+  if (txError) {
+    return (
+      <Banner>
+        <span><strong>Transaction not sent.</strong> {txError}</span>
+        <Button size="sm" variant="ghost" onClick={clearTxError} aria-label="Dismiss"><X className="size-4" aria-hidden /></Button>
+      </Banner>
+    );
+  }
   if (status === "connected" && wrongNetwork) {
     return (
       <Banner>
@@ -36,11 +60,22 @@ export function WalletNotice() {
   return null;
 }
 
-function Banner({ children }: { children: React.ReactNode }) {
+/** True once `on` has stayed true for `ms` milliseconds. */
+function useAfter(on: boolean, ms: number): boolean {
+  const [done, setDone] = useState(false);
+  useEffect(() => {
+    if (!on) { setDone(false); return; }
+    const t = setTimeout(() => setDone(true), ms);
+    return () => clearTimeout(t);
+  }, [on, ms]);
+  return on && done;
+}
+
+function Banner({ children, tone = "warn", icon }: { children: React.ReactNode; tone?: "warn" | "info"; icon?: React.ReactNode }) {
   return (
-    <div role="status" className="border-b border-warn/30 bg-warn/10">
+    <div role="status" className={tone === "info" ? "border-b border-accent/30 bg-accent/10" : "border-b border-warn/30 bg-warn/10"}>
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm sm:px-6">
-        <TriangleAlert className="size-4 shrink-0 text-warn" aria-hidden />
+        {icon ?? <TriangleAlert className="size-4 shrink-0 text-warn" aria-hidden />}
         <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-3">{children}</div>
       </div>
     </div>
