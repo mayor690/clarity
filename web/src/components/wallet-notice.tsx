@@ -6,7 +6,7 @@ import { LoaderCircle, TriangleAlert, X } from "lucide-react";
 import { NO_WALLET_HELP, useWallet } from "@/components/wallet-provider";
 import { useToast } from "@/components/toast";
 import { Button } from "@/components/ui/button";
-import { CHAIN_ID, FAUCET_URL, IS_MAINNET, NETWORK_LABEL } from "@/lib/config";
+import { CHAIN_ID, FAUCET_URL, IS_MAINNET, NETWORK_LABEL, OWNER_ADDRESS } from "@/lib/config";
 import { formatGnot } from "@/lib/format";
 
 /**
@@ -40,7 +40,7 @@ export function WalletNotice() {
   if (txError) {
     return (
       <Banner>
-        <span><strong>Transaction not sent.</strong> {txError}{/UNEXPECTED|NO_TYPE|invalid/i.test(txError) && <> <Link href="/debug/wallet" className="font-medium underline underline-offset-2">Run wallet diagnostics</Link></>}</span>
+        <span><strong>Transaction not sent.</strong> {txError}{address === OWNER_ADDRESS && /UNEXPECTED|NO_TYPE|invalid/i.test(txError) && <> <Link href="/debug/wallet" className="font-medium underline underline-offset-2">Run wallet diagnostics</Link></>}</span>
         <Button size="sm" variant="ghost" onClick={clearTxError} aria-label="Dismiss"><X className="size-4" aria-hidden /></Button>
       </Banner>
     );

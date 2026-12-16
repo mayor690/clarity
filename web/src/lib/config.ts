@@ -1,5 +1,7 @@
 // Public, non-secret configuration. Safe to import from client components.
 export const REALM_PATH = process.env.NEXT_PUBLIC_REALM_PATH ?? "gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity";
+/** The account that owns this deployment: the realm path is namespaced by the deployer's address. */
+export const OWNER_ADDRESS: string = /\/r\/(g1[a-z0-9]{38})\//.exec(REALM_PATH)?.[1] ?? "";
 export const CHAIN_ID = process.env.NEXT_PUBLIC_CHAIN_ID ?? "onyx-1";
 
 /** True on Gno.land mainnet (gnoland-1): real GNOT, no faucet. Every other chain is treated as a testnet. */

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useWallet } from "@/components/wallet-provider";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { CHAIN_ID, REALM_PATH, WALLET_RPC_URL } from "@/lib/config";
+import { CHAIN_ID, OWNER_ADDRESS, REALM_PATH, WALLET_RPC_URL } from "@/lib/config";
 import { classify, type AdenaResponse } from "@/lib/adena";
 
 interface Entry { label: string; verdict: string; raw: string }
@@ -31,6 +31,8 @@ export function WalletDebug() {
     setBusy(false);
   }
 
+  // Owner-only: these requests are for the person who deployed the realm. Everyone else sees nothing.
+  const isOwner = !!address && !!OWNER_ADDRESS && address === OWNER_ADDRESS;
   const adena = typeof window !== "undefined" ? window.adena : undefined;
   const addr = address ?? "";
   const end = Math.floor(Date.now() / 1000) + 86400;
@@ -52,13 +54,20 @@ export function WalletDebug() {
 
   const report = [`chain=${CHAIN_ID} realm=${REALM_PATH} account=${addr || "none"} status=${status}`, ...log.map((e) => `## ${e.label}\n${e.verdict}\n${e.raw}`)].join("\n\n");
 
+  if (!isOwner) {
+    return <p className="mt-6 text-subtle">This page is only available to the project owner&rsquo;s wallet.</p>;
+  }
+
   return (
     <div className="mt-6 space-y-4">
+      <p className="text-subtle">
+        Runs small, separate requests against Adena so we can see exactly which step fails. Each test opens an Adena window. If it says the request was rejected, the window opened and you closed or rejected it: that is a good sign. Only approve a test if you want what it does.
+      </p>
       <Card className="p-4 text-sm">
         <p><span className="text-faint">Network:</span> {CHAIN_ID} · <span className="text-faint">Realm:</span> <span className="break-all font-mono text-xs">{REALM_PATH}</span></p>
         <p className="mt-1"><span className="text-faint">Account:</span> <span className="break-all font-mono text-xs">{addr || "not connected"}</span> · {status}</p>
       </Card>
-      {tests.length === 0 && <p className="text-subtle">Connect Adena from the header first, then come back to this page.</p>}
+      {tests.length === 0 && <p className="text-subtle">Waiting for Adena. Reload the page if this stays empty.</p>}
       {tests.map((t) => (
         <Card key={t.label} className="flex flex-wrap items-center justify-between gap-3 p-4">
           <div className="min-w-0"><p className="font-medium">{t.label}</p><p className="text-xs text-subtle">{t.hint}</p></div>
