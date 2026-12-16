@@ -12,7 +12,7 @@ A premium, minimal Yes/No prediction market on <a href="https://gno.land">Gno.la
 </p>
 
 **Mainnet deployment link:** <https://gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity><br>
-**Mainnet realm:** `gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity`<br>
+**Mainnet realm or package path:** `gno.land/r/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/clarity`<br>
 **Odds package (passed GPAS):** `gno.land/p/g10wnkk4sc2y6ezan0q935vphqe2kunyhmw6echf/odds`<br>
 **GPAS:** <https://gpas.gno.land>
 
